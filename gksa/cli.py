@@ -42,8 +42,8 @@ def main(argv: list[str] | None = None) -> int:
 
     with httpx.Client() as http:
         parallel = ParallelClient(parallel_key, http)
-        llm = ChatClient(llm_key, args.llm_base_url, args.llm_model, http)
         try:
+            llm = ChatClient(llm_key, args.llm_base_url, args.llm_model, http)
             result = ResearchAgent(llm, parallel).run(
                 args.question, language=args.lang, depth=args.depth, clarification=args.clarification,
                 allow_async=args.allow_async,

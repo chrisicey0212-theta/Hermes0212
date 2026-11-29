@@ -4,7 +4,7 @@ import unittest
 import httpx
 
 from gksa.agent import AgentError, ResearchAgent
-from gksa.llm import ChatClient
+from gksa.llm import ChatClient, LLMError
 from gksa.parallel import ParallelClient
 
 
@@ -63,7 +63,7 @@ class AgentTest(unittest.TestCase):
     def test_remote_plain_http_endpoint_is_rejected(self):
         http = httpx.Client(transport=httpx.MockTransport(lambda request: httpx.Response(200)))
         self.addCleanup(http.close)
-        with self.assertRaisesRegex(ValueError, "must use HTTPS"):
+        with self.assertRaisesRegex(LLMError, "must use HTTPS"):
             ChatClient("llm-key", "http://llm.example/v1", "test-model", http)
         ChatClient("llm-key", "http://127.0.0.1:8000/v1", "test-model", http)
         ChatClient("llm-key", "http://localhost:8000/v1", "test-model", http)
