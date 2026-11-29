@@ -232,14 +232,27 @@ class ResearchAgent:
             return ResearchResult(clarification=plan["clarification"])
         guidance = _study_guidance(plan["contract"])
         if guidance:
+            draft_plan = plan
+            draft_route = (
+                draft_plan["contract"]["study_type"], draft_plan["contract"]["series_finale"]
+            )
             revision_messages = [
                 _message("system", system + guidance + "\n\n" + PLAN +
                          "\n\nA draft research plan is supplied before the selected study guidance was available. "
                          "Revise it only where that guidance improves the evidence plan, then return the complete "
-                         "JSON plan. Do not ask a clarification question at this stage."),
-                _message("user", _json({**request, "draft_research_plan": plan})),
+                         "JSON plan. Keep study_type and series_finale unchanged, and do not ask a clarification "
+                         "question at this stage."),
+                _message("user", _json({**request, "draft_research_plan": draft_plan})),
             ]
-            plan = complete_plan(revision_messages, False)
+            try:
+                revised_plan = complete_plan(revision_messages, False)
+            except AgentError:
+                revised_plan = draft_plan
+            revised_route = (
+                revised_plan["contract"]["study_type"], revised_plan["contract"]["series_finale"]
+            )
+            if revised_route == draft_route:
+                plan = revised_plan
             guidance = _study_guidance(plan["contract"])
         messages = [
             _message("system", system + guidance

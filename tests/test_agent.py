@@ -240,6 +240,41 @@ class AgentTest(unittest.TestCase):
                     self.assertEqual(heading in planning_guidance, kind == study_type)
                     self.assertEqual(heading in guidance, kind == study_type)
 
+    def test_bible_revision_cannot_change_study_route(self):
+        contract = {**PLAN["contract"], "study_type": "bible_book", "series_finale": False}
+        draft = {**PLAN, "contract": contract}
+        changed = {**draft, "contract": {**contract, "study_type": "bible_passage",
+                                         "series_finale": True}}
+        agent = self.setup_agent([
+            assistant(json.dumps(draft)),
+            assistant(json.dumps(changed)),
+            tool_call("web_fetch", objective="read the target passage", urls=[SOURCE]),
+            assistant("經文分析。[S1]"),
+        ], lambda _: httpx.Response(200, json={"results": [{"url": SOURCE, "excerpts": ["Bible text"]}]}))
+        agent.run("查考哈該書。")
+        researching = self.llm_requests[2]
+        self.assertEqual(json.loads(researching["messages"][1]["content"])["research_plan"], draft)
+        guidance = researching["messages"][0]["content"]
+        self.assertIn("# Book-study template", guidance)
+        self.assertNotIn("# Chapter and passage-study template", guidance)
+        self.assertNotIn("# Series-finale overlay", guidance)
+
+    def test_invalid_bible_revision_falls_back_to_valid_draft(self):
+        contract = {**PLAN["contract"], "study_type": "bible_book", "series_finale": False}
+        draft = {**PLAN, "contract": contract}
+        invalid = {**draft, "contract": {**contract, "study_type": "../private"}}
+        agent = self.setup_agent([
+            assistant(json.dumps(draft)),
+            assistant("not json"),
+            assistant(json.dumps(invalid)),
+            tool_call("web_fetch", objective="read the target passage", urls=[SOURCE]),
+            assistant("經文分析。[S1]"),
+        ], lambda _: httpx.Response(200, json={"results": [{"url": SOURCE, "excerpts": ["Bible text"]}]}))
+        result = agent.run("查考哈該書。")
+        self.assertIn("[S1]", result.report)
+        researching = self.llm_requests[3]
+        self.assertEqual(json.loads(researching["messages"][1]["content"])["research_plan"], draft)
+
     def test_invalid_study_route_retries_before_researching(self):
         invalid = {**PLAN, "contract": {**PLAN["contract"], "study_type": "../private"}}
         agent = self.setup_agent([
