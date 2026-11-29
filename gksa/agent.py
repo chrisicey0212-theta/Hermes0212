@@ -40,7 +40,7 @@ PLAN = (
 )
 CITATIONS = re.compile(r"\[S([1-9]\d*)\]")
 OTHER_LINKS = re.compile(r"\]\s*\(|\]\s*\[|^\s*\[[^\]]+\]:|https?://|\bwww\.|<\s*/?[a-z]", re.I | re.M)
-URL_CANDIDATES = re.compile(r"https?://[^\s<>\"'()\[\]]+", re.I)
+URL_CANDIDATES = re.compile(r"https?://[^\s<>\"'()]+", re.I)
 MAX_TOOL_CALLS = 12
 
 
@@ -149,8 +149,16 @@ def _study_guidance(contract: dict) -> str:
     )
 
 
+def _valid_unicode(text: str) -> bool:
+    try:
+        text.encode("utf-8")
+    except UnicodeEncodeError:
+        return False
+    return True
+
+
 def _source_url(url: object) -> bool:
-    if not isinstance(url, str) or re.search(r'[\s<>"\\]', url):
+    if not isinstance(url, str) or not _valid_unicode(url) or re.search(r'[\s<>"\\]', url):
         return False
     try:
         parts = urlsplit(url)
@@ -220,14 +228,6 @@ def _evidence_limitation(language: str) -> str:
 def _english_language(language: str) -> bool:
     locale = language.strip().casefold().replace("_", "-")
     return locale == "english" or locale == "en" or locale.startswith("en-")
-
-
-def _valid_unicode(text: str) -> bool:
-    try:
-        text.encode("utf-8")
-    except UnicodeEncodeError:
-        return False
-    return True
 
 
 def _contains_url(value) -> bool:
