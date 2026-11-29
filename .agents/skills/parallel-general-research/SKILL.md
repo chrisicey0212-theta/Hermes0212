@@ -350,7 +350,7 @@ Parallel usage is not free when authenticated unless covered by account credits.
 - Use `web_research low` for simple facts, `medium` by default, and reserve `high` for genuinely complex synthesis.
 - Use Task API `pro`/`ultra` only when the user wants deep research or the task justifies asynchronous analyst-grade work.
 - Avoid repeated full-page extraction.
-- Reuse `previous_response_id` for follow-up research instead of restarting broad research from scratch.
+- Reuse `previous_response_id` for follow-up research instead of restarting broad research from scratch. If the organization has Zero Data Retention (ZDR), statefulness is disabled and the ID cannot resolve; in that case write each follow-up as a self-contained prompt that restates the needed prior context and citations.
 
 When MCP usage metadata is exposed, read exact cost from `_meta["parallel/usage"]` or the equivalent field. That metadata overrides estimates.
 
