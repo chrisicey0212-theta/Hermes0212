@@ -302,6 +302,29 @@ Use when the user explicitly requests deep research or a comprehensive report.
 4. Audit the result; do not treat length as quality.
 5. Verify dates, citations, and whether the citations actually support the claims.
 
+### Gemini-style analytical scaffold for contested knowledge questions
+
+Use this scaffold when the user asks about a contested academic, historical, theological, psychological, or public question and expects more than a shallow summary. It is inferred from strong deep-research reports: it does not copy any model's hidden reasoning, but reproduces the visible analytical structure.
+
+1. **Frame the object before the controversy.** Start with a compact overview of the text, person, theory, event, or claim itself: structure, authorship claims, key definitions, and why the question matters.
+2. **Reconstruct the history of the positions.** Do not present only today's consensus. Explain how the scholarly or expert position evolved, including early simple versions and later refinements. For example, distinguish “one late author” from “multi-stage composition and redaction.”
+3. **Create a structural map.** Where helpful, use a table to divide the object into parts before arguing about it: chapters/sections, evidence types, time periods, study populations, or competing causal mechanisms.
+4. **Build independent evidence clusters.** Group evidence into separable clusters such as internal textual evidence, historical correlation, linguistic evidence, external attestation, manuscript evidence, experimental evidence, or social function. Treat convergence across independent clusters as stronger than a list of similar assertions.
+5. **Use an observation → inference → counter-inference chain.** For each major argument, state what is observed, what scholars infer from it, and what the opposing side answers. Do not skip directly from observation to conclusion.
+6. **Identify chronological endpoints or measurement limits.** For dating questions, distinguish `terminus post quem`, `terminus ante quem`, composition date, redaction date, copy/manuscript date, publication date, and canonization or reception date. For scientific evidence, state exactly what the instrument measures and what it cannot measure.
+7. **Present the strongest opposing case.** Use a comparison table with the main dimensions of disagreement. Steelman each side, identify which objections remain live, and avoid treating a minority position as irrational merely because it is minority.
+8. **Integrate the newest evidence separately.** When a new study, dataset, or technical method appears, evaluate it in its own subsection: method, exact result, statistical uncertainty, compatibility with prior models, and whether it overturns or merely constrains them.
+9. **Finish with a cumulative assessment.** Weigh the total pattern rather than declaring one piece of evidence decisive. State which conclusions are strong, probable, contested, or unresolved.
+
+Search order for this scaffold:
+
+1. Orientation: recent academic/reference overview and terminology.
+2. Position A: strongest evidence and canonical scholarly defenders.
+3. Position B or opposing positions: strongest evidence and serious critics.
+4. Primary texts, datasets, official documents, or original papers behind load-bearing claims.
+5. Recent updates, especially new empirical methods or newly published evidence.
+6. Chinese-language scholarship or reception when relevant, while retaining English/international technical literature.
+
 ## 7. Citation rules
 
 Every important factual claim needs support, but do not citation-dump.

@@ -72,6 +72,8 @@ understand purpose → plan subquestions → search bilingually → read authori
 
 The agent should not blindly paste a generated research answer. It should inspect citations, verify load-bearing claims, and independently synthesize the final response.
 
+For contested academic or historical questions, the skill uses a deep-research scaffold inspired by high-quality Gemini-style reports: frame the object before the controversy, reconstruct how expert positions evolved, group independent evidence clusters, compare the strongest opposing cases, assess new empirical methods separately, and finish with a cumulative confidence-weighted evaluation.
+
 ## Cost awareness
 
 Parallel pricing is usage-based. Prefer lower-cost search or low/medium Responses effort for ordinary questions; reserve high effort or Task API deep research for genuinely broad or complex reports. When exposed by the MCP, exact cost metadata in `_meta["parallel/usage"]` overrides estimates.
