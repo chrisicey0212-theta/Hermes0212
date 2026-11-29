@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "general-knowledge-search-agent"
+version = "0.1.0"
+description = "A general knowledge research agent with Parallel web evidence"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["httpx>=0.27,<1"]
+
+[project.scripts]
+gksa = "gksa.cli:main"
+
+[tool.setuptools]
+packages = ["gksa"]
+
+[tool.setuptools.package-data]
+gksa = ["SKILL.md", "references/*.md"]
