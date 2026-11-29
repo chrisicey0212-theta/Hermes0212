@@ -284,6 +284,21 @@ class AgentTest(unittest.TestCase):
         self.assertEqual(result.report, "No sources could be read, so no factual conclusions can be provided.")
         self.assertEqual(len(self.parallel_requests), 12)
 
+    def test_invalid_unicode_report_is_retried_before_output(self):
+        agent = self.setup_agent([
+            assistant(json.dumps(PLAN)),
+            tool_call("web_fetch", objective="verify", urls=[SOURCE]),
+            httpx.Response(200, content=json.dumps({"choices": [{"message": assistant(
+                "The charter entered into force in 1945. [S1] \ud800"
+            )}]}).encode("ascii")),
+            assistant("The charter entered into force in 1945. [S1]"),
+        ], lambda _: httpx.Response(200, json={
+            "results": [{"url": SOURCE, "excerpts": ["entered into force in 1945"]}],
+        }))
+        result = agent.run("When did the charter enter into force?", language="en")
+        self.assertIn("1945. [S1](<https://example.org/charter>)", result.report)
+        result.report.encode("utf-8")
+
     def test_a_model_cannot_bypass_citation_check_with_raw_markdown_link(self):
         agent = self.setup_agent([
             assistant(json.dumps(PLAN)),

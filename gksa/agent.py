@@ -179,6 +179,8 @@ def _read_pages(data: dict, sources: dict[str, str]) -> dict:
 
 
 def _render_report(draft: str, sources: dict[str, str]) -> str:
+    if not _valid_unicode(draft):
+        raise AgentError("The report contained invalid Unicode.")
     urls = {source_id: url for url, source_id in sources.items()}
     cited = {f"S{number}" for number in CITATIONS.findall(draft)}
     if OTHER_LINKS.search(CITATIONS.sub("", draft)):
