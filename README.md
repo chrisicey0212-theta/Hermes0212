@@ -64,21 +64,208 @@ Run mocked tests without API keys: `python -m unittest discover -s tests -v`.
 
 ### MCP
 
-Use MCP when installing the skill in an agent host that supports it.
+Parallel hosts one MCP server that any client supporting remote servers over
+Streamable HTTP can use. It is the preferred integration for this skill because it
+preserves the MCP workflow and returns per-call usage metadata.
 
-Parallel MCP endpoint:
+| Endpoint and auth | Tools |
+|---|---|
+| `https://mcp.parallel.ai/mcp`, no credentials | Free but rate-limited `web_search`, `web_fetch`, `web_decisions`, `image_search` (`fast` mode only), `find_verticals`, `search_vertical` |
+| `https://mcp.parallel.ai/mcp` with `Authorization: Bearer $PARALLEL_API_KEY` (or an `x-api-key` header) | Everything above plus `web_research` and higher rate limits |
+| `https://mcp.parallel.ai/mcp?login` with OAuth browser sign-in | Everything above plus `web_research` and higher rate limits, attributed to your Parallel account |
 
-```text
-https://mcp.parallel.ai/mcp
+Do not send both an OAuth token and an API key. Quote the URL in shell commands
+because `?` is a shell metacharacter.
+
+#### Kilo and OpenCode
+
+Kilo and OpenCode share the `mcp.servers` format. Put the server in **user-global**
+config — `$XDG_CONFIG_HOME/kilo/kilo.json` for Kilo (normally
+`~/.config/kilo/kilo.json`), `~/.config/opencode/opencode.json` for OpenCode — not in
+a project file:
+
+```json
+{
+  "mcp": {
+    "servers": {
+      "parallel": {
+        "type": "remote",
+        "url": "https://mcp.parallel.ai/mcp",
+        "oauth": false,
+        "headers": { "Authorization": "Bearer {env:PARALLEL_API_KEY}" }
+      }
+    }
+  }
+}
 ```
 
-Authenticated MCP endpoint for clients that support OAuth:
+Set `PARALLEL_API_KEY` in the environment or secret store used to launch Kilo. Kilo
+resolves `{env:PARALLEL_API_KEY}` when it connects, so the key never appears in the
+file. Project config is untrusted: a header containing `{env:...}` or `{file:...}`
+makes Kilo drop the entire server entry before substitution, so a checked-in key
+header never takes effect. This repository therefore keeps `parallel` only in trusted
+user-global config; the project config carries only instructions and skills.
 
-```text
-https://mcp.parallel.ai/mcp?login
+Without a key, omit `oauth` and `headers` and keep the headerless
+`https://mcp.parallel.ai/mcp` URL for the free, rate-limited tools. For OAuth, omit
+`oauth` and `headers` and use `https://mcp.parallel.ai/mcp?login`, then run `/mcps`
+in Kilo and sign in.
+
+#### Claude Code
+
+Register the server once, with the header that provides the key:
+
+```sh
+claude mcp add --transport http parallel https://mcp.parallel.ai/mcp \
+  --header 'Authorization: Bearer ${PARALLEL_API_KEY}'
 ```
 
-The authenticated connection enables `web_research` and higher limits. Unauthenticated access can still use lower-rate `web_search`, `web_fetch`, `web_decisions`, and `image_search` in supported modes.
+If `parallel` is already registered, remove it before re-adding, because a second
+`add` with the same name does not replace the first:
+
+```sh
+claude mcp remove parallel
+```
+
+Run `/mcp` inside Claude Code to confirm the connection. For OAuth, register
+`https://mcp.parallel.ai/mcp?login` instead and follow the browser prompt.
+
+#### Codex CLI
+
+```sh
+codex mcp add parallel --url https://mcp.parallel.ai/mcp \
+  --bearer-token-env-var PARALLEL_API_KEY
+```
+
+This writes a `[mcp_servers.parallel]` entry to `~/.codex/config.toml`. Restart Codex
+after adding it.
+
+#### Cursor
+
+Add to `~/.cursor/mcp.json`, or `.cursor/mcp.json` for one project:
+
+```json
+{
+  "mcpServers": {
+    "Parallel": {
+      "url": "https://mcp.parallel.ai/mcp",
+      "headers": { "Authorization": "Bearer ${env:PARALLEL_API_KEY}" }
+    }
+  }
+}
+```
+
+#### VS Code
+
+Run **MCP: Add Server** from the Command Palette, choose **HTTP**, and enter
+`https://mcp.parallel.ai/mcp`. To configure it by hand, add to `~/.copilot/mcp-config.json`
+or a workspace `.mcp.json`:
+
+```json
+{
+  "mcpServers": {
+    "Parallel": {
+      "type": "http",
+      "url": "https://mcp.parallel.ai/mcp",
+      "tools": ["*"]
+    }
+  }
+}
+```
+
+#### Gemini CLI
+
+Add to `~/.gemini/settings.json`:
+
+```json
+{
+  "mcpServers": {
+    "Parallel": { "httpUrl": "https://mcp.parallel.ai/mcp" }
+  }
+}
+```
+
+#### Windsurf
+
+In Cascade's MCP menu, open the MCP config file and add:
+
+```json
+{
+  "mcpServers": {
+    "Parallel": { "serverUrl": "https://mcp.parallel.ai/mcp" }
+  }
+}
+```
+
+#### Zed
+
+Zed uses a top-level `context_servers` object in `settings.json`. It does not expand
+environment variables, so keep that file private if you paste a key:
+
+```json
+{
+  "context_servers": {
+    "Parallel": {
+      "url": "https://mcp.parallel.ai/mcp",
+      "headers": { "Authorization": "Bearer YOUR-PARALLEL-API-KEY" }
+    }
+  }
+}
+```
+
+#### Other clients
+
+The field that carries the URL differs by client. Use the official installation page
+for exact snippets, and always request Streamable HTTP rather than SSE:
+
+| Client | Config file | URL field |
+|---|---|---|
+| Claude Desktop | Settings, Developer, Edit Config | `command: npx -y mcp-remote <url>` |
+| Cline | MCP Servers, Configure | `type: streamableHttp`, `url` |
+| Roo Code | `.roo/mcp.json` | `type: streamable-http`, `url` |
+| Continue.dev | `.continue/mcpServers/parallel.yaml` | `type: streamable-http`, `url` |
+| Kiro | `.kiro/settings/mcp.json` | `url` |
+| Google Antigravity | MCP Servers, View raw config | `serverUrl`, plus `headers` for a key |
+| OpenClaw | `~/.openclaw/openclaw.json` | `url`, `transport: streamable-http` |
+| Amp | terminal | `amp mcp add parallel <url>` |
+| OpenHands | `~/.openhands/mcp.json` | `transport: http`, `url` |
+| Factory CLI (droid) | terminal | `droid mcp add parallel <url> --type http` |
+| fx (Vercel) | terminal | `/mcp add parallel <url>` |
+
+#### Verify and troubleshoot
+
+Probe the server before blaming the client. This passes the key on stdin instead of
+the process arguments, where another local user could read it:
+
+```sh
+printf 'header = "Authorization: Bearer %s"\n' "$PARALLEL_API_KEY" |
+  curl -sS -K - https://mcp.parallel.ai/mcp \
+    -H 'Content-Type: application/json' \
+    -H 'Accept: application/json, text/event-stream' \
+    -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"probe","version":"1.0"}}}'
+```
+
+- A `serverInfo` result proves only that the endpoint is reachable. An anonymous
+  connection returns the same payload, so it does not confirm the key.
+- On the unfiltered endpoint used above, authentication is active when a following
+  `tools/list` request includes `web_research`; anonymous connections list the free
+  tools without it. If the URL or client filters the catalog with `?tools=`, absence
+  of `web_research` only means it was not exposed, so probe the unfiltered endpoint
+  before treating that as an authentication failure.
+- HTTP 401 means the key is missing or invalid, or a wrong header name is in use.
+- HTTP 429 means the unauthenticated rate limit for your network is exhausted; add an
+  API key or wait before retrying.
+- A trailing slash returns HTTP 404; the path must be exactly `/mcp`.
+- A client that defaults to SSE needs Streamable HTTP set explicitly, as with
+  OpenClaw's `transport` field.
+- `?tools=web_search,web_research` replaces the default tool list, so name every
+  tool the client should see; an unknown name returns HTTP 400.
+- Override settings go in the `x-parallel-mcp-config` header, require credentials,
+  and apply to every call on the connection.
+
+Official references: [MCP server](https://docs.parallel.ai/integrations/mcp),
+[installation](https://docs.parallel.ai/integrations/mcp/installation), and
+[quickstart](https://docs.parallel.ai/integrations/mcp/quickstart).
 
 ### API
 
@@ -103,6 +290,34 @@ For agents that support the `.agents/skills` convention, copy or reference the w
 ```
 
 For other agent hosts, copy the whole folder when the host supports file access. If the host accepts only one instruction file, do not import `SKILL.md` alone: merge the relevant `references/*.md` contents into that copy or adapt the links to accessible URLs/files first.
+
+## Kilo setup
+
+The repository root holds a project config, `kilo.json`, so Kilo sessions started in
+this checkout load the skill and the repository instructions:
+
+```json
+{
+  "instructions": ["AGENTS.md"],
+  "skills": [".agents/skills"]
+}
+```
+
+- `skills` points at the directory that holds `parallel-general-research/`; Kilo also
+  discovers `.agents/skills/<name>/SKILL.md` automatically.
+- The Parallel MCP server is deliberately not checked in. Kilo treats project config
+  as untrusted and drops MCP headers containing `{env:...}` or `{file:...}`. Add
+  `parallel` to `$XDG_CONFIG_HOME/kilo/kilo.json` once (normally
+  `~/.config/kilo/kilo.json`), following [MCP](#mcp), with `PARALLEL_API_KEY` exposed
+  by the environment or secret store used to launch Kilo; verify it with
+  `kilo mcp list`.
+- Without an MCP server the skill falls back to the direct Parallel API when
+  `PARALLEL_API_KEY` is set, so research still works; `web_research` needs MCP with a
+  key or OAuth sign-in.
+- `.kilo/command/research.md` adds `/research <question>`, which drives the skill.
+
+Kilo reloads agents, skills and MCP servers when config files change; no restart is
+needed. Never commit the key itself — the config reads it from the environment.
 
 ## Intended research workflow
 
