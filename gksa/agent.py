@@ -137,7 +137,8 @@ def _read_pages(data: dict, sources: dict[str, str]) -> dict:
             continue
         source_id = sources.setdefault(url, f"S{len(sources) + 1}")
         page = {"source_id": source_id, "url": url, "title": result.get("title"),
-                "publish_date": result.get("publish_date"), "excerpts": excerpts}
+                "publish_date": result.get("publish_date"), "acquired_at": result.get("acquired_at"),
+                "excerpts": excerpts}
         if full_content:
             page["full_content"] = full_content[:24000]
             page["full_content_truncated"] = len(full_content) > 24000

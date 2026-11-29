@@ -77,7 +77,8 @@ class AgentTest(unittest.TestCase):
                 return httpx.Response(200, json={"results": [{"url": SOURCE}, {"url": UNREAD}]})
             self.assertEqual(request.url.path, "/v1/extract")
             return httpx.Response(200, json={
-                "results": [{"url": SOURCE, "title": "UN Charter", "excerpts": ["24 October 1945"]},
+                "results": [{"url": SOURCE, "title": "UN Charter", "publish_date": "2001-01-01",
+                             "acquired_at": "2026-11-29T00:00:00Z", "excerpts": ["24 October 1945"]},
                             {"url": UNREAD, "excerpts": []}],
                 "errors": [{"url": UNREAD, "error_type": "fetch_error"}],
             })
@@ -106,6 +107,8 @@ class AgentTest(unittest.TestCase):
         self.assertIn("HTTP 503", self.llm_requests[2]["messages"][-1]["content"])
         evidence = json.loads(self.llm_requests[4]["messages"][-1]["content"])
         self.assertEqual([source["source_id"] for source in evidence["sources"]], ["S1"])
+        self.assertEqual(evidence["sources"][0]["publish_date"], "2001-01-01")
+        self.assertEqual(evidence["sources"][0]["acquired_at"], "2026-11-29T00:00:00Z")
         self.assertIn("unknown source ID", self.llm_requests[5]["messages"][-1]["content"])
 
     def test_clarification_before_spending(self):
