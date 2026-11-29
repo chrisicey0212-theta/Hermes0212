@@ -91,7 +91,8 @@ Content-Type: application/json
   "search_queries": [
     "short focused english query",
     "short focused chinese query"
-  ]
+  ],
+  "mode": "fast"
 }
 ```
 
@@ -103,6 +104,7 @@ Rules:
 - Do not copy the whole user prompt into every query.
 - Put freshness, source-type, and evidence instructions in `objective`.
 - Use `site:example.com` only with a bare domain when needed.
+- For routine excerpt lookup, set `mode` explicitly to `fast`; the direct Search API otherwise defaults to a higher-cost quality mode. Use `advanced` only when the extra recall is justified by the research stakes.
 
 ### Extract API — read specific pages or PDFs
 
