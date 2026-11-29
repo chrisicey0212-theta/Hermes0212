@@ -1,21 +1,4 @@
 {
   "instructions": ["AGENTS.md"],
-  "skills": [".agents/skills"],
-  "mcp": {
-    "servers": {
-      "parallel": {
-        "type": "remote",
-        "url": "https://mcp.parallel.ai/mcp",
-        "oauth": false,
-        "headers": {
-          "Authorization": "Bearer {env:PARALLEL_API_KEY}"
-        },
-        "timeout": {
-          "startup": 20000,
-          "catalog": 30000,
-          "execution": 240000
-        }
-      }
-    }
-  }
+  "skills": [".agents/skills"]
 }

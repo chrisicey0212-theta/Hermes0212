@@ -79,8 +79,9 @@ because `?` is a shell metacharacter.
 
 #### Kilo and OpenCode
 
-Kilo and OpenCode share the `mcp.servers` format. Add this to `kilo.json` (Kilo) or
-`opencode.json` (OpenCode), or to the global equivalent:
+Kilo and OpenCode share the `mcp.servers` format. Put the server in **user-global**
+config — `~/.config/kilo2/kilo.json` for Kilo, `~/.config/opencode/opencode.json` for
+OpenCode — not in a project file:
 
 ```json
 {
@@ -97,21 +98,38 @@ Kilo and OpenCode share the `mcp.servers` format. Add this to `kilo.json` (Kilo)
 }
 ```
 
-Kilo expands `{env:PARALLEL_API_KEY}` when it connects, so the key never appears in
-the file. Omit `oauth` and `headers`, and use the `?login` URL, to authenticate with
-OAuth instead. This repository's [Kilo setup](#kilo-setup) already applies this
-configuration.
+Two Kilo behaviours decide that location:
+
+- Project config is untrusted. A header containing `{env:...}` or `{file:...}` makes
+  Kilo drop the entire server entry before substitution, so a checked-in key header
+  never takes effect. This repository therefore does not ship one.
+- A project entry replaces a user-global server with the same name rather than
+  merging its fields. Keeping `parallel` only in user-global config avoids both the
+  sanitizer and that shadowing.
+
+Without a key, omit `oauth` and `headers` and keep the headerless
+`https://mcp.parallel.ai/mcp` URL for the free, rate-limited tools. For OAuth, omit
+`oauth` and `headers` and use `https://mcp.parallel.ai/mcp?login`, then run `/mcps`
+in Kilo and sign in.
 
 #### Claude Code
 
+Register the server once, with the header that provides the key:
+
 ```sh
-claude mcp add --transport http parallel https://mcp.parallel.ai/mcp
 claude mcp add --transport http parallel https://mcp.parallel.ai/mcp \
   --header 'Authorization: Bearer ${PARALLEL_API_KEY}'
 ```
 
-Run `/mcp` inside Claude Code to confirm the connection. For OAuth, install the
-`https://mcp.parallel.ai/mcp?login` URL and follow the browser prompt.
+If `parallel` is already registered, remove it before re-adding, because a second
+`add` with the same name does not replace the first:
+
+```sh
+claude mcp remove parallel
+```
+
+Run `/mcp` inside Claude Code to confirm the connection. For OAuth, register
+`https://mcp.parallel.ai/mcp?login` instead and follow the browser prompt.
 
 #### Codex CLI
 
@@ -217,18 +235,21 @@ for exact snippets, and always request Streamable HTTP rather than SSE:
 
 #### Verify and troubleshoot
 
-Probe the server before blaming the client:
+Probe the server before blaming the client. This passes the key on stdin instead of
+the process arguments, where another local user could read it:
 
 ```sh
-curl -sS https://mcp.parallel.ai/mcp \
-  -H "Authorization: Bearer $PARALLEL_API_KEY" \
-  -H 'Content-Type: application/json' \
-  -H 'Accept: application/json, text/event-stream' \
-  -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"probe","version":"1.0"}}}'
+printf 'header = "Authorization: Bearer %s"\n' "$PARALLEL_API_KEY" |
+  curl -sS -K - https://mcp.parallel.ai/mcp \
+    -H 'Content-Type: application/json' \
+    -H 'Accept: application/json, text/event-stream' \
+    -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"probe","version":"1.0"}}}'
 ```
 
-- A `serverInfo` result means the endpoint and key are valid. Follow with a
-  `tools/list` request to confirm `web_research` is listed for your key.
+- A `serverInfo` result proves only that the endpoint is reachable. An anonymous
+  connection returns the same payload, so it does not confirm the key.
+- Authentication is active only when a following `tools/list` request includes
+  `web_research`; anonymous connections list the free tools without it.
 - HTTP 401 means the key is missing or invalid, or a wrong header name is in use.
 - HTTP 429 means the unauthenticated rate limit for your network is exhausted; add an
   API key or wait before retrying.
@@ -271,9 +292,7 @@ For other agent hosts, copy the whole folder when the host supports file access.
 ## Kilo setup
 
 The repository root holds a project config, `kilo.json`, so Kilo sessions started in
-this checkout load the skill, the repository instructions, and an authenticated
-Parallel MCP server without extra setup. The `mcp.servers.parallel` entry is the one
-documented under [MCP](#mcp); the remaining keys are:
+this checkout load the skill and the repository instructions:
 
 ```json
 {
@@ -284,12 +303,14 @@ documented under [MCP](#mcp); the remaining keys are:
 
 - `skills` points at the directory that holds `parallel-general-research/`; Kilo also
   discovers `.agents/skills/<name>/SKILL.md` automatically.
-- The MCP entry authenticates with `PARALLEL_API_KEY`, which unlocks `web_research`
-  and higher rate limits. Without the variable the server still connects with free,
-  rate-limited `web_search` and `web_fetch`.
+- The Parallel MCP server is deliberately not checked in. Kilo treats project config
+  as untrusted and drops MCP headers containing `{env:...}` or `{file:...}`, and a
+  project entry overrides a user-global server of the same name. Add `parallel` to
+  `~/.config/kilo2/kilo.json` once, following [MCP](#mcp).
+- Without an MCP server the skill falls back to the direct Parallel API when
+  `PARALLEL_API_KEY` is set, so research still works; `web_research` needs MCP with a
+  key or OAuth sign-in.
 - `.kilo/command/research.md` adds `/research <question>`, which drives the skill.
-- On hosts that read a different config name, add the same `skills` and `mcp` keys to
-  that host's project config instead.
 
 Kilo reloads agents, skills and MCP servers when config files change; no restart is
 needed. Never commit the key itself — the config reads it from the environment.
