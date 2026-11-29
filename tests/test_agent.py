@@ -126,6 +126,26 @@ class AgentTest(unittest.TestCase):
         self.assertIsNone(result.clarification)
         self.assertIn("[S1]", result.report)
 
+    def test_null_clarification_does_not_short_circuit_research(self):
+        agent = self.setup_agent([
+            assistant(json.dumps({**PLAN, "clarification": None})),
+            tool_call("web_fetch", objective="verify", urls=[SOURCE]),
+            assistant("憲章於 1945 年 10 月 24 日生效。[S1]"),
+        ], lambda _: httpx.Response(200, json={"results": [{"url": SOURCE, "excerpts": ["24 October 1945"]}]}))
+        result = agent.run("When did the charter enter into force?")
+        self.assertIsNone(result.clarification)
+        self.assertIn("[S1]", result.report)
+
+    def test_supplied_clarification_removes_stray_plan_question(self):
+        agent = self.setup_agent([
+            assistant(json.dumps({**PLAN, "clarification": "Which year?"})),
+            tool_call("web_fetch", objective="verify", urls=[SOURCE]),
+            assistant("憲章於 1945 年 10 月 24 日生效。[S1]"),
+        ], lambda _: httpx.Response(200, json={"results": [{"url": SOURCE, "excerpts": ["24 October 1945"]}]}))
+        result = agent.run("When did the charter enter into force?", clarification="The United Nations Charter.")
+        self.assertIsNone(result.clarification)
+        self.assertIn("[S1]", result.report)
+
     def test_a_model_cannot_bypass_citation_check_with_raw_markdown_link(self):
         agent = self.setup_agent([
             assistant(json.dumps(PLAN)),

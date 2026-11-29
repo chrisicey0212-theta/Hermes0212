@@ -94,9 +94,10 @@ def _plan(message: dict, may_clarify: bool) -> dict:
         raise AgentError("The LLM did not return a valid JSON research plan.") from None
     if not isinstance(plan, dict):
         raise AgentError("The LLM did not return a JSON research-plan object.")
-    question = plan.get("clarification")
-    if may_clarify and isinstance(question, str) and question.strip():
-        return {"clarification": question.strip()}
+    if "clarification" in plan:
+        question = plan.pop("clarification")
+        if may_clarify and isinstance(question, str) and question.strip():
+            return {"clarification": question.strip()}
     contract = plan.get("contract")
     if (
         not isinstance(contract, dict)
