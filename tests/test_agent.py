@@ -234,6 +234,26 @@ class AgentTest(unittest.TestCase):
         result = agent.run("When did the charter enter into force?", language="en")
         self.assertEqual(result.report, "No sources could be read, so no factual conclusions can be provided.")
 
+    def test_invalid_deep_research_call_does_not_consume_async_budget(self):
+        def parallel(request):
+            if request.method == "POST":
+                self.assertEqual(request.url.path, "/v1/tasks/runs")
+                return httpx.Response(200, json={"run_id": "run-1", "status": "running"})
+            self.assertEqual(request.url.path, "/v1/tasks/runs/run-1/result")
+            return httpx.Response(200, json={
+                "run": {"status": "completed"}, "output": "Prose without links.",
+            })
+
+        agent = self.setup_agent([
+            assistant(json.dumps(PLAN)),
+            tool_call("deep_research"),
+            tool_call("deep_research", question="When did the charter enter into force?"),
+            assistant("Unsupported factual answer."),
+        ], parallel)
+        result = agent.run("When did the charter enter into force?", language="en", allow_async=True)
+        self.assertEqual(result.report, "No sources could be read, so no factual conclusions can be provided.")
+        self.assertEqual(self.parallel_requests, ["/v1/tasks/runs", "/v1/tasks/runs/run-1/result"])
+
     def test_leads_left_unfetched_are_an_error_not_a_no_evidence_report(self):
         def parallel(request):
             self.assertEqual(request.url.path, "/v1/search")

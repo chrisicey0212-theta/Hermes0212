@@ -381,7 +381,10 @@ class ResearchAgent:
                     enabled = [tool for tool in tools
                                if tool != DEEP_TOOL or not launched_task]
                     data = self._dispatch(name, call["function"]["arguments"], enabled, sources)
-                    if name == "deep_research" and data.get("error") != "This research tool is not available.":
+                    if name == "deep_research" and data.get("error") not in {
+                        "This research tool is not available.",
+                        "Invalid arguments; check the tool schema.",
+                    }:
                         launched_task = True
                     if name == "web_fetch" and data.get("error") != "Invalid arguments; check the tool schema.":
                         attempted_fetch = True
