@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from importlib.resources import files
 from urllib.parse import urlsplit
 
+from .llm import LLMError
 from .parallel import ParallelClient, ParallelError
 
 
@@ -39,7 +40,6 @@ PLAN = (
 )
 CITATIONS = re.compile(r"\[S([1-9]\d*)\]")
 OTHER_LINKS = re.compile(r"\]\s*\(|\]\s*\[|^\s*\[[^\]]+\]:|https?://|\bwww\.|<\s*/?[a-z]", re.I | re.M)
-NO_EVIDENCE = "[NO_FETCHED_EVIDENCE]"
 MAX_TOOL_CALLS = 12
 
 
@@ -184,15 +184,22 @@ def _render_report(draft: str, sources: dict[str, str]) -> str:
         raise AgentError("The report contained a URL or link outside the fetched-source IDs.")
     if cited - urls.keys():
         raise AgentError("The report cited an unknown source ID.")
-    if not urls:
-        if not draft.startswith(NO_EVIDENCE):
-            raise AgentError("The report did not disclose that no evidence could be fetched.")
-        draft = draft[len(NO_EVIDENCE):].lstrip()
-        if not draft:
-            raise AgentError("The report did not explain the missing evidence.")
-    elif not cited:
+    if not cited:
         raise AgentError("The report omitted citations to fetched evidence.")
     return CITATIONS.sub(lambda match: f"[S{match[1]}](<{urls['S' + match[1]]}>)", draft)
+
+
+def _evidence_limitation(language: str) -> str:
+    locale = language.strip().casefold().replace("_", "-")
+    if locale in {"traditional chinese", "繁體中文"} or locale.startswith(
+        ("zh-hant", "zh-hk", "zh-tw", "zh-mo")
+    ):
+        return "無法讀取任何來源，因此不能提供事實結論。"
+    if locale in {"chinese", "simplified chinese", "中文", "简体中文"} or (
+        locale == "zh" or locale.startswith("zh-")
+    ):
+        return "无法读取任何来源，因此不能提供事实结论。"
+    return "No sources could be read, so no factual conclusions can be provided."
 
 
 class ResearchAgent:
@@ -246,7 +253,7 @@ class ResearchAgent:
             ]
             try:
                 revised_plan = complete_plan(revision_messages, False)
-            except AgentError:
+            except (AgentError, LLMError):
                 revised_plan = draft_plan
             revised_route = (
                 revised_plan["contract"]["study_type"], revised_plan["contract"]["series_finale"]
@@ -261,8 +268,8 @@ class ResearchAgent:
                      "For each important claim, put adjacent [S1], [S2], etc. markers using only "
                      "source IDs returned by web_fetch. Do not write URLs, Markdown links, HTML, "
                      "or invented citations. Search/Responses/Task results are leads only. "
-                     "If no evidence could be fetched, begin the final reply exactly with "
-                     f"{NO_EVIDENCE} and explain the limitation without factual claims. "
+                     "If no evidence could be fetched, try alternative sources where available, "
+                     "then finish without offering factual conclusions. "
                      "Never ask another clarification during or after research."),
             _message("user", _json({**request, "research_plan": plan})),
         ]
@@ -275,12 +282,16 @@ class ResearchAgent:
         report_retry = False
         while True:
             can_call = calls_made < MAX_TOOL_CALLS
+            if not can_call and not sources:
+                break
             message = self.llm.complete(messages, tools if can_call else None)
             calls = message.get("tool_calls") or []
             if not calls:
                 try:
-                    if not calls_made or (has_leads and not attempted_fetch and can_call):
+                    if not report_retry and (not calls_made or (has_leads and not attempted_fetch)):
                         raise AgentError("Use the evidence tools and fetch relevant sources before reporting.")
+                    if not sources:
+                        break
                     return ResearchResult(report=_render_report(_content(message), sources))
                 except AgentError as exc:
                     if report_retry:
@@ -321,6 +332,7 @@ class ResearchAgent:
             if calls_made >= MAX_TOOL_CALLS:
                 messages.append(_message("user", "Tool budget exhausted. Write the audited final report "
                                          "now and state any gaps in fetched evidence."))
+        return ResearchResult(report=_evidence_limitation(language or plan["contract"]["language"]))
 
     def _dispatch(self, name: str, raw: str, enabled: list[dict], sources: dict[str, str]) -> dict:
         schema = next((tool["function"]["parameters"] for tool in enabled

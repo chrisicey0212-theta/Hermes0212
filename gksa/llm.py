@@ -21,7 +21,10 @@ def _loopback(hostname: str | None) -> bool:
 
 class ChatClient:
     def __init__(self, api_key: str, base_url: str, model: str, http: httpx.Client):
-        parts = urlsplit(base_url)
+        try:
+            parts = urlsplit(base_url)
+        except ValueError:
+            raise LLMError("Invalid LLM base URL.") from None
         if parts.scheme != "https" and not (parts.scheme == "http" and _loopback(parts.hostname)):
             raise LLMError("LLM base URL must use HTTPS, except for loopback development endpoints.")
         self._key = api_key

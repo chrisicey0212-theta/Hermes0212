@@ -49,7 +49,10 @@ class AgentTest(unittest.TestCase):
                 self.assertEqual(request.headers["authorization"], "Bearer llm-key")
                 self.assertNotIn("x-api-key", request.headers)
                 self.llm_requests.append(json.loads(request.content))
-                return httpx.Response(200, json={"choices": [{"message": next(turns)}]})
+                turn = next(turns)
+                if isinstance(turn, httpx.Response):
+                    return turn
+                return httpx.Response(200, json={"choices": [{"message": turn}]})
             self.assertEqual(request.url.host, "api.parallel.ai")
             self.assertNotIn("llm-key", str(request.headers))
             self.parallel_requests.append(request.url.path)
@@ -177,11 +180,18 @@ class AgentTest(unittest.TestCase):
             assistant(json.dumps(PLAN)),
             tool_call("web_fetch", objective="verify", urls=[SOURCE]),
             assistant("憲章於 1945 年 10 月 24 日生效。"),
-            assistant("[NO_FETCHED_EVIDENCE] 無法讀取任何來源，因此不能提供事實結論。"),
         ], parallel)
         result = agent.run("When did the charter enter into force?")
         self.assertEqual(result.report, "無法讀取任何來源，因此不能提供事實結論。")
-        self.assertIn("no evidence could be fetched", self.llm_requests[3]["messages"][-1]["content"])
+
+    def test_no_evidence_marker_cannot_release_unsupported_facts(self):
+        agent = self.setup_agent([
+            assistant(json.dumps(PLAN)),
+            tool_call("web_fetch", objective="verify", urls=[SOURCE]),
+            assistant("[NO_FETCHED_EVIDENCE] The charter was signed in 1800."),
+        ], lambda _: httpx.Response(200, json={"results": []}))
+        result = agent.run("When was the charter signed?", language="en")
+        self.assertEqual(result.report, "No sources could be read, so no factual conclusions can be provided.")
 
     def test_a_model_cannot_bypass_citation_check_with_raw_markdown_link(self):
         agent = self.setup_agent([
@@ -273,6 +283,21 @@ class AgentTest(unittest.TestCase):
         result = agent.run("查考哈該書。")
         self.assertIn("[S1]", result.report)
         researching = self.llm_requests[3]
+        self.assertEqual(json.loads(researching["messages"][1]["content"])["research_plan"], draft)
+
+    def test_bible_revision_provider_error_falls_back_to_valid_draft(self):
+        contract = {**PLAN["contract"], "study_type": "bible_book", "series_finale": False}
+        draft = {**PLAN, "contract": contract}
+        agent = self.setup_agent([
+            assistant(json.dumps(draft)),
+            httpx.Response(503),
+            tool_call("web_fetch", objective="read the target passage", urls=[SOURCE]),
+            assistant("經文分析。[S1]"),
+        ], lambda _: httpx.Response(200, json={"results": [{"url": SOURCE, "excerpts": ["Bible text"]}]}))
+        result = agent.run("查考哈該書。")
+        self.assertIn("[S1]", result.report)
+        self.assertEqual(self.parallel_requests, ["/v1/extract"])
+        researching = self.llm_requests[2]
         self.assertEqual(json.loads(researching["messages"][1]["content"])["research_plan"], draft)
 
     def test_invalid_study_route_retries_before_researching(self):
