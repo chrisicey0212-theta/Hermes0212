@@ -218,6 +218,16 @@ def _valid_unicode(text: str) -> bool:
     return True
 
 
+def _contains_url(value) -> bool:
+    if isinstance(value, str):
+        return bool(re.search(r"https?://", value, re.I))
+    if isinstance(value, dict):
+        return any(_contains_url(item) for item in value.values())
+    if isinstance(value, list):
+        return any(_contains_url(item) for item in value)
+    return False
+
+
 class ResearchAgent:
     def __init__(self, llm, parallel: ParallelClient):
         self.llm = llm
@@ -371,7 +381,10 @@ class ResearchAgent:
                         launched_task = True
                     if name == "web_fetch" and data.get("error") != "Invalid arguments; check the tool schema.":
                         attempted_fetch = True
-                    has_leads |= bool(data.get("results") or data.get("output"))
+                    if name == "web_search":
+                        has_leads |= _contains_url(data.get("results"))
+                    elif name in {"web_research", "deep_research"}:
+                        has_leads |= _contains_url(data.get("output"))
                 messages.append({"role": "tool", "tool_call_id": call["id"], "content": _json(data)})
             if calls_made >= MAX_TOOL_CALLS:
                 messages.append(_message("user", "Tool budget exhausted. Write the audited final report "

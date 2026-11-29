@@ -222,6 +222,18 @@ class AgentTest(unittest.TestCase):
         result = agent.run("When did the charter enter into force?", language="fr")
         self.assertEqual(result.report, "No sources could be read, so no factual conclusions can be provided.")
 
+    def test_sourceless_research_output_does_not_force_an_impossible_fetch(self):
+        agent = self.setup_agent([
+            assistant(json.dumps(PLAN)),
+            tool_call("web_research", question="When did the charter enter into force?", reasoning_effort="low"),
+            assistant("Unsupported factual answer."),
+        ], lambda _: httpx.Response(200, json={
+            "status": "completed",
+            "output": [{"type": "message", "content": [{"text": "No source URL was returned."}]}],
+        }))
+        result = agent.run("When did the charter enter into force?", language="en")
+        self.assertEqual(result.report, "No sources could be read, so no factual conclusions can be provided.")
+
     def test_leads_left_unfetched_are_an_error_not_a_no_evidence_report(self):
         def parallel(request):
             self.assertEqual(request.url.path, "/v1/search")
