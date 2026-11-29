@@ -1,6 +1,6 @@
 # General Knowledge Search Agent
 
-A portable agent configuration for general knowledge research powered by Parallel MCP or the Parallel API.
+A runnable Python research agent and a portable skill for general knowledge research. The Python CLI uses the Parallel REST API for web evidence and an OpenAI-compatible model for planning, source assessment, and synthesis.
 
 The repository is designed for agents that need stronger web search, source evaluation, citation discipline, and bilingual English/Traditional Chinese research behavior.
 
@@ -20,9 +20,48 @@ The repository is designed for agents that need stronger web search, source eval
 7. Writes the final report in the user's selected language with adjacent citations.
 8. Tracks cost and latency by choosing the cheapest suitable research path.
 
+## Run the agent
+
+Requires Python 3.10+. Install from this repository and set `LLM_API_KEY` and
+`PARALLEL_API_KEY` through your shell or secret manager:
+
+```sh
+python -m pip install .
+export LLM_MODEL=gpt-4.1-mini
+gksa "請整理但以理書成書年代的主要爭議" --lang zh-Hant --depth report -o report.md
+```
+
+`LLM_BASE_URL` defaults to `https://api.openai.com/v1`. For Gemini's OpenAI-compatible
+endpoint, use `https://generativelanguage.googleapis.com/v1beta/openai/`; for
+OpenRouter, use `https://openrouter.ai/api/v1`; for DeepSeek, use
+`https://api.deepseek.com`. Set `LLM_MODEL` to the provider's tool-capable model ID.
+`--llm-base-url` and `--llm-model` override the corresponding environment variables.
+Use only providers you trust with your question and the selected web evidence.
+
+The CLI writes Markdown to stdout unless `-o` is supplied, and reports Parallel costs
+on stderr (not LLM provider costs). If it needs a clarification, it prints one
+question without researching or creating an output file. Rerun with the original
+question and `--clarification "your answer"`. Language and depth are inferred
+unless specified; use `--depth quick|overview|report|dossier` to override depth.
+Task API deep research is opt-in via `--allow-async`; it can take minutes and adds
+cost. This standalone CLI does not connect to MCP or a native search engine and
+requires `PARALLEL_API_KEY`. If an endpoint fails during research, it can try another
+Parallel endpoint or source and report what it was unable to verify.
+
+### How the Python runtime works
+
+1. It loads the canonical skill as its system prompt and asks the model for a research contract, subquestions, and a language-specific query plan.
+2. A bounded Chat Completions tool loop calls Parallel Search, Extract, and Responses, with the optional asynchronous Task tool. Search and synthesized research are leads, not sources the model may cite directly.
+3. Extract gives successfully read pages stable source IDs; the runtime checks final citation IDs and replaces them with actual fetched URLs. The model still judges whether those sources support the surrounding claims.
+4. Exact USD usage metadata takes precedence; otherwise the client estimates charges from REST usage counts and Parallel list prices.
+
+Run mocked tests without API keys: `python -m unittest discover -s tests -v`.
+
 ## Parallel setup
 
 ### MCP
+
+Use MCP when installing the skill in an agent host that supports it.
 
 Parallel MCP endpoint:
 

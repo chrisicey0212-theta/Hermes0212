@@ -2,7 +2,7 @@
 
 ## Mission
 
-This repository configures a general knowledge research agent that uses Parallel MCP or the Parallel API as its web evidence engine.
+This repository provides a reusable research skill and a Python agent. The skill supports Parallel MCP in external hosts; the standalone Python runtime uses the documented Parallel REST API.
 
 Before answering any web-dependent research question, read:
 
@@ -29,4 +29,7 @@ Follow that skill unless the user explicitly overrides it.
 - Keep reusable agent behavior in `.agents/skills/<skill-name>/SKILL.md`.
 - Keep repo-level operating instructions in this file.
 - Keep user-facing overview and setup documentation in `README.md`.
+- Keep model transport in `gksa/llm.py`, Parallel transport and pricing in `gksa/parallel.py`, and the research loop and fetched-source citation checks in `gksa/agent.py`.
+- Keep `gksa/SKILL.md` linked to the canonical skill so both source and installed CLI use the same prompt.
+- Run offline mocked tests with `python -m unittest discover -s tests -v`. See the README for CLI setup.
 - Do not commit secrets, API keys, generated caches, or local environment files.
