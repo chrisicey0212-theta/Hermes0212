@@ -60,6 +60,14 @@ class AgentTest(unittest.TestCase):
         parallel = ParallelClient("parallel-key", http)
         return ResearchAgent(ChatClient("llm-key", "https://llm.example/v1/", "test-model", http), parallel)
 
+    def test_remote_plain_http_endpoint_is_rejected(self):
+        http = httpx.Client(transport=httpx.MockTransport(lambda request: httpx.Response(200)))
+        self.addCleanup(http.close)
+        with self.assertRaisesRegex(ValueError, "must use HTTPS"):
+            ChatClient("llm-key", "http://llm.example/v1", "test-model", http)
+        ChatClient("llm-key", "http://127.0.0.1:8000/v1", "test-model", http)
+        ChatClient("llm-key", "http://localhost:8000/v1", "test-model", http)
+
     def test_plans_then_falls_back_and_repairs_unfetched_citation(self):
         def parallel(request):
             if request.url.path == "/v1/responses":
@@ -70,7 +78,8 @@ class AgentTest(unittest.TestCase):
                 return httpx.Response(200, json={"results": [{"url": SOURCE}, {"url": UNREAD}]})
             self.assertEqual(request.url.path, "/v1/extract")
             return httpx.Response(200, json={
-                "results": [{"url": SOURCE, "title": "UN Charter", "excerpts": ["24 October 1945"]},
+                "results": [{"url": SOURCE, "title": "UN Charter", "publish_date": "2001-01-01",
+                             "acquired_at": "2026-11-29T00:00:00Z", "excerpts": ["24 October 1945"]},
                             {"url": UNREAD, "excerpts": []}],
                 "errors": [{"url": UNREAD, "error_type": "fetch_error"}],
             })
@@ -100,6 +109,8 @@ class AgentTest(unittest.TestCase):
         self.assertIn("HTTP 503", self.llm_requests[2]["messages"][-1]["content"])
         evidence = json.loads(self.llm_requests[4]["messages"][-1]["content"])
         self.assertEqual([source["source_id"] for source in evidence["sources"]], ["S1"])
+        self.assertEqual(evidence["sources"][0]["publish_date"], "2001-01-01")
+        self.assertEqual(evidence["sources"][0]["acquired_at"], "2026-11-29T00:00:00Z")
         self.assertIn("unknown source ID", self.llm_requests[5]["messages"][-1]["content"])
 
     def test_clarification_before_spending(self):
@@ -119,6 +130,58 @@ class AgentTest(unittest.TestCase):
         result = agent.run("When did the charter enter into force?", clarification="The United Nations Charter.")
         self.assertIsNone(result.clarification)
         self.assertIn("[S1]", result.report)
+
+    def test_reasoning_details_survive_tool_call_round_trip(self):
+        reasoning = [{"type": "reasoning.text", "text": "use the primary source"}]
+        call = tool_call("web_fetch", objective="verify", urls=[SOURCE])
+        call["reasoning_details"] = reasoning
+        agent = self.setup_agent([
+            assistant(json.dumps(PLAN)), call,
+            assistant("憲章於 1945 年 10 月 24 日生效。[S1]"),
+        ], lambda _: httpx.Response(200, json={"results": [{"url": SOURCE, "excerpts": ["24 October 1945"]}]}))
+        result = agent.run("When did the charter enter into force?")
+        self.assertIn("[S1]", result.report)
+        follow_up_messages = self.llm_requests[2]["messages"]
+        tool_assistant = next(message for message in follow_up_messages if message.get("tool_calls"))
+        self.assertEqual(tool_assistant["reasoning_details"], reasoning)
+
+    def test_null_clarification_does_not_short_circuit_research(self):
+        agent = self.setup_agent([
+            assistant(json.dumps({**PLAN, "clarification": None})),
+            tool_call("web_fetch", objective="verify", urls=[SOURCE]),
+            assistant("憲章於 1945 年 10 月 24 日生效。[S1]"),
+        ], lambda _: httpx.Response(200, json={"results": [{"url": SOURCE, "excerpts": ["24 October 1945"]}]}))
+        result = agent.run("When did the charter enter into force?")
+        self.assertIsNone(result.clarification)
+        self.assertIn("[S1]", result.report)
+
+    def test_supplied_clarification_removes_stray_plan_question(self):
+        agent = self.setup_agent([
+            assistant(json.dumps({**PLAN, "clarification": "Which year?"})),
+            tool_call("web_fetch", objective="verify", urls=[SOURCE]),
+            assistant("憲章於 1945 年 10 月 24 日生效。[S1]"),
+        ], lambda _: httpx.Response(200, json={"results": [{"url": SOURCE, "excerpts": ["24 October 1945"]}]}))
+        result = agent.run("When did the charter enter into force?", clarification="The United Nations Charter.")
+        self.assertIsNone(result.clarification)
+        self.assertIn("[S1]", result.report)
+
+    def test_no_fetched_evidence_requires_explicit_gap_report(self):
+        def parallel(request):
+            self.assertEqual(request.url.path, "/v1/extract")
+            return httpx.Response(200, json={
+                "results": [],
+                "errors": [{"url": SOURCE, "error_type": "fetch_error"}],
+            })
+
+        agent = self.setup_agent([
+            assistant(json.dumps(PLAN)),
+            tool_call("web_fetch", objective="verify", urls=[SOURCE]),
+            assistant("憲章於 1945 年 10 月 24 日生效。"),
+            assistant("[NO_FETCHED_EVIDENCE] 無法讀取任何來源，因此不能提供事實結論。"),
+        ], parallel)
+        result = agent.run("When did the charter enter into force?")
+        self.assertEqual(result.report, "無法讀取任何來源，因此不能提供事實結論。")
+        self.assertIn("no evidence could be fetched", self.llm_requests[3]["messages"][-1]["content"])
 
     def test_a_model_cannot_bypass_citation_check_with_raw_markdown_link(self):
         agent = self.setup_agent([

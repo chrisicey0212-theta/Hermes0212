@@ -39,6 +39,7 @@ PLAN = (
 )
 CITATIONS = re.compile(r"\[S([1-9]\d*)\]")
 OTHER_LINKS = re.compile(r"\]\s*\(|\]\s*\[|^\s*\[[^\]]+\]:|https?://|\bwww\.|<\s*/?[a-z]", re.I | re.M)
+NO_EVIDENCE = "[NO_FETCHED_EVIDENCE]"
 MAX_TOOL_CALLS = 12
 
 
@@ -107,9 +108,10 @@ def _plan(message: dict, may_clarify: bool) -> dict:
         raise AgentError("The LLM did not return a valid JSON research plan.") from None
     if not isinstance(plan, dict):
         raise AgentError("The LLM did not return a JSON research-plan object.")
-    question = plan.get("clarification")
-    if may_clarify and isinstance(question, str) and question.strip():
-        return {"clarification": question.strip()}
+    if "clarification" in plan:
+        question = plan.pop("clarification")
+        if may_clarify and isinstance(question, str) and question.strip():
+            return {"clarification": question.strip()}
     contract = plan.get("contract")
     if (
         not isinstance(contract, dict)
@@ -166,7 +168,8 @@ def _read_pages(data: dict, sources: dict[str, str]) -> dict:
             continue
         source_id = sources.setdefault(url, f"S{len(sources) + 1}")
         page = {"source_id": source_id, "url": url, "title": result.get("title"),
-                "publish_date": result.get("publish_date"), "excerpts": excerpts}
+                "publish_date": result.get("publish_date"), "acquired_at": result.get("acquired_at"),
+                "excerpts": excerpts}
         if full_content:
             page["full_content"] = full_content[:24000]
             page["full_content_truncated"] = len(full_content) > 24000
@@ -181,7 +184,13 @@ def _render_report(draft: str, sources: dict[str, str]) -> str:
         raise AgentError("The report contained a URL or link outside the fetched-source IDs.")
     if cited - urls.keys():
         raise AgentError("The report cited an unknown source ID.")
-    if urls and not cited:
+    if not urls:
+        if not draft.startswith(NO_EVIDENCE):
+            raise AgentError("The report did not disclose that no evidence could be fetched.")
+        draft = draft[len(NO_EVIDENCE):].lstrip()
+        if not draft:
+            raise AgentError("The report did not explain the missing evidence.")
+    elif not cited:
         raise AgentError("The report omitted citations to fetched evidence.")
     return CITATIONS.sub(lambda match: f"[S{match[1]}](<{urls['S' + match[1]]}>)", draft)
 
@@ -224,7 +233,8 @@ class ResearchAgent:
                      "For each important claim, put adjacent [S1], [S2], etc. markers using only "
                      "source IDs returned by web_fetch. Do not write URLs, Markdown links, HTML, "
                      "or invented citations. Search/Responses/Task results are leads only. "
-                     "If no evidence could be fetched, explain the limitation without factual claims. "
+                     "If no evidence could be fetched, begin the final reply exactly with "
+                     f"{NO_EVIDENCE} and explain the limitation without factual claims. "
                      "Never ask another clarification during or after research."),
             _message("user", _json({**request, "research_plan": plan})),
         ]
@@ -261,8 +271,9 @@ class ResearchAgent:
                 for call in calls
             ):
                 raise AgentError("The LLM returned malformed tool calls.")
-            assistant = {key: message[key] for key in ("content", "tool_calls", "reasoning_content")
-                         if key in message}
+            assistant = {key: message[key] for key in (
+                "content", "tool_calls", "reasoning_content", "reasoning_details"
+            ) if key in message}
             messages.append({"role": "assistant", **assistant})
             for call in calls:
                 name = call["function"]["name"]
