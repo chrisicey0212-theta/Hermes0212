@@ -367,7 +367,7 @@ Prices can change. Check `https://docs.parallel.ai/getting-started/pricing` befo
 
 ## 10. Failure and fallback rules
 
-- If `web_research` is unavailable because authentication is missing, use `web_search` plus `web_fetch`, or explain that authenticated research is unavailable.
+- If `web_research` is unavailable because the MCP connection is unauthenticated, first check whether a Parallel API key or OAuth sign-in is already configured. If a key is available, call the direct Responses API; if OAuth is available, use the authenticated MCP connection. Only when no authenticated path exists should you fall back to `web_search` plus `web_fetch`, or explain that authenticated research is unavailable.
 - If MCP is absent but an API key is available, use direct API endpoints.
 - If neither is available, use the host's native web search but label it as fallback and weaken confidence accordingly.
 - If a fetch fails, use cached results or another independent source; do not cite an unread page as if read.
