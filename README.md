@@ -55,6 +55,9 @@ Parallel endpoint or source and report what it was unable to verify.
 3. Extract gives successfully read pages stable source IDs; the runtime checks final citation IDs and replaces them with actual fetched URLs. The model still judges whether those sources support the surrounding claims.
 4. Exact USD usage metadata takes precedence; otherwise the client estimates charges from REST usage counts and Parallel list prices.
 
+For Bible studies, the agent automatically chooses a [book, passage, or scholarly-controversy template](.agents/skills/parallel-general-research/references/bible-study-patterns.md)
+and adds a series-finale guide when the request calls for a retrospective or a closing session. It keeps the requested passage central, uses English and Chinese sources when requested, and distinguishes textual observations, scholarly interpretations, and application.
+
 Run mocked tests without API keys: `python -m unittest discover -s tests -v`.
 
 ## Parallel setup
@@ -93,10 +96,10 @@ Never commit API keys. Use environment variables or the host secret store.
 
 ## Skill installation
 
-For agents that support the `.agents/skills` convention, copy or reference:
+For agents that support the `.agents/skills` convention, copy or reference the whole skill folder, including `SKILL.md` and its `references/`:
 
 ```text
-.agents/skills/parallel-general-research/SKILL.md
+.agents/skills/parallel-general-research/
 ```
 
 For other agent hosts, import the same file according to that host's custom-instruction or skill format.

@@ -30,6 +30,6 @@ Follow that skill unless the user explicitly overrides it.
 - Keep repo-level operating instructions in this file.
 - Keep user-facing overview and setup documentation in `README.md`.
 - Keep model transport in `gksa/llm.py`, Parallel transport and pricing in `gksa/parallel.py`, and the research loop and fetched-source citation checks in `gksa/agent.py`.
-- Keep `gksa/SKILL.md` linked to the canonical skill so both source and installed CLI use the same prompt.
+- Keep `gksa/SKILL.md` and `gksa/references` linked to the canonical skill and its reusable templates so the source and installed CLI prompt from the same files. Keep sample research reports out of the repository.
 - Run offline mocked tests with `python -m unittest discover -s tests -v`. See the README for CLI setup.
 - Do not commit secrets, API keys, generated caches, or local environment files.

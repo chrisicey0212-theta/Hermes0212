@@ -16,6 +16,7 @@ PLAN = {
         "language": "zh-Hant", "depth": "report", "time_sensitivity": "historical",
         "evidence_standard": "primary", "viewpoint_balance": "not contested",
         "deliverable": "Markdown", "assumptions": "Focus on the entry into force.",
+        "study_type": "general", "series_finale": False,
     },
     "subquestions": ["When was it signed?", "When did it enter into force?"],
     "query_plan": [
@@ -90,6 +91,7 @@ class AgentTest(unittest.TestCase):
         planning, researching = self.llm_requests[:2]
         self.assertNotIn("tools", planning)
         self.assertIn("Gemini-style analytical scaffold", planning["messages"][0]["content"])
+        self.assertNotIn("# Bible-study patterns", researching["messages"][0]["content"])
         self.assertEqual(json.loads(planning["messages"][1]["content"])["output_language"], "zh-Hant")
         self.assertEqual(json.loads(researching["messages"][1]["content"])["research_plan"], PLAN)
         self.assertEqual([message["role"] for message in researching["messages"]], ["system", "user"])
@@ -128,3 +130,45 @@ class AgentTest(unittest.TestCase):
         with self.assertRaisesRegex(AgentError, "outside the fetched-source IDs"):
             agent.run("Question", allow_async=True)
         self.assertIn("deep_research", [tool["function"]["name"] for tool in self.llm_requests[1]["tools"]])
+
+    def test_bible_study_contract_loads_only_matching_template_and_finale_overlay(self):
+        templates = {
+            "bible_book": "# Book-study template",
+            "bible_passage": "# Chapter and passage-study template",
+            "bible_controversy": "# Biblical scholarship controversy template",
+        }
+        examples = [
+            ("為何有學者把但以理書的成書日期定在主前二世紀？", "bible_controversy", False),
+            ("查考哈該書並連結以斯拉記和尼希米記；這是系列最後一堂。", "bible_book", True),
+            ("收集馬可福音第五章的資料，參考英文和中文來源。", "bible_passage", False),
+            ("尼希米記13章：回顧被擄歸回系列，提供教導和應用。", "bible_passage", True),
+        ]
+        for question, study_type, series_finale in examples:
+            with self.subTest(study_type=study_type, series_finale=series_finale):
+                contract = {**PLAN["contract"], "study_type": study_type,
+                            "series_finale": series_finale, "question": question}
+                agent = self.setup_agent([
+                    assistant(json.dumps({**PLAN, "contract": contract})),
+                    tool_call("web_fetch", objective="read the target passage", urls=[SOURCE]),
+                    assistant("經文分析。[S1]"),
+                ], lambda _: httpx.Response(200, json={
+                    "results": [{"url": SOURCE, "excerpts": ["Bible text"]}],
+                }))
+                agent.run(question)
+                planning, researching = self.llm_requests[:2]
+                self.assertIn("bible_controversy", planning["messages"][0]["content"])
+                self.assertIn("not merely because the chapter is the last one", planning["messages"][0]["content"])
+                guidance = researching["messages"][0]["content"]
+                self.assertIn("# Bible-study patterns", guidance)
+                self.assertEqual("# Series-finale overlay" in guidance, series_finale)
+                for kind, heading in templates.items():
+                    self.assertEqual(heading in guidance, kind == study_type)
+
+    def test_invalid_study_route_retries_before_researching(self):
+        invalid = {**PLAN, "contract": {**PLAN["contract"], "study_type": "../private"}}
+        agent = self.setup_agent([
+            assistant(json.dumps(invalid)), assistant(json.dumps(invalid)),
+        ], lambda _: self.fail("Invalid plans must not start research"))
+        with self.assertRaisesRegex(AgentError, "incomplete research plan"):
+            agent.run("Question")
+        self.assertEqual(len(self.llm_requests), 2)

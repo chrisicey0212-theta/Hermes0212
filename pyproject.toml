@@ -17,4 +17,4 @@ gksa = "gksa.cli:main"
 packages = ["gksa"]
 
 [tool.setuptools.package-data]
-gksa = ["SKILL.md"]
+gksa = ["SKILL.md", "references/*.md"]

@@ -237,11 +237,15 @@ Unless the user requests another style:
 
 ### Bible study / theology
 
+- Identify the main task before searching: **book overview** (background, contents, significance), **chapter/passage study** (the text in context, its movement and teaching), or **scholarly controversy** (why a position is held and how strong the evidence is). If the user is closing a study series or asks for its retrospective, add a **series-finale** lens to the chosen task; a book's last chapter by itself does not imply a series finale.
+- “Like last time” usually carries forward the research method, audience and language, not the previous topic or conclusion. If the earlier report is unavailable, use the applicable template and state any consequential assumptions. Keep the requested book or passage central when comparing other books.
+- Read [Bible-study patterns](references/bible-study-patterns.md) and the matching template: [book](references/bible-book.md), [passage](references/bible-passage.md), or [controversy](references/bible-controversy.md). Add [series finale](references/bible-series-finale.md) when appropriate. Use these to plan evidence as well as to structure the answer; adapt the length and choose tables only when they clarify something.
 - Distinguish textual evidence, historical evidence, linguistic evidence, theological interpretation, and ecclesial tradition.
 - Represent mainstream critical scholarship and conservative/confessional responses fairly.
 - Do not treat doctrinal truth claims as empirically settled by web consensus.
-- Prefer academic sources such as Oxford, Brill, SBL/JBL, peer-reviewed commentaries, and primary ancient sources.
+- When English and Chinese sources are requested, search both. Start from the biblical text and use English academic commentaries and relevant primary evidence for specialist claims; look for original Chinese scholarship, seminary resources, and church or pastoral material where it adds local interpretation or teaching. Mark translations, denominational perspectives, and gaps in one language.
 - Identify whether a claim concerns composition date, final redaction date, manuscript date, or canonization date; these are different.
+- For a Traditional Chinese report, use clear Hong Kong/Taiwan written Chinese and familiar church terminology. Keep quotations and names faithful to the named translation; distinguish explicit verse links, thematic parallels, and later theological readings.
 
 ### Psychology / mental health
 

@@ -12,13 +12,26 @@ CONTRACT_FIELDS = (
     "purpose", "question", "language", "depth", "time_sensitivity",
     "evidence_standard", "viewpoint_balance", "deliverable", "assumptions",
 )
+BIBLE_TEMPLATES = {
+    "bible_book": "bible-book.md",
+    "bible_passage": "bible-passage.md",
+    "bible_controversy": "bible-controversy.md",
+}
 PLAN = (
     "Make a compact research plan before using tools. Return one JSON object, no prose or "
     "private reasoning. If a missing detail would materially change the research AND no "
     "clarification has been supplied, you may instead return "
     '{"clarification": "one concise question in the user\'s output language"}. Otherwise '
     "return a contract object with string fields " + ", ".join(CONTRACT_FIELDS)
-    + '; a subquestions array of answerable questions; and a query_plan array of '
+    + "; plus study_type and series_finale fields in that contract. For study_type use: "
+    "bible_book for a whole-book study, bible_passage for chapter/verse study, "
+    "bible_controversy when the main goal is to explain or adjudicate a scholarly dispute "
+    "(even if an overview is requested), otherwise general. Set series_finale (boolean) "
+    "true only for a Bible study explicitly closing a series or requesting a series "
+    "retrospective, not merely because the chapter is the last one. For Bible studies, "
+    "plan to read the target text, fetch passages that ground any cross-book links, and "
+    "seek scholarly and teaching sources as appropriate in the requested research languages. "
+    'Also return a subquestions array of answerable questions and a query_plan array of '
     '{"language":"...", "queries":["short keywords", "..."]} entries. '
     "Keep search languages separate from the deliverable language. Match the skill's "
     "endpoint and language rules, including relevant English, Chinese variants and other "
@@ -101,6 +114,10 @@ def _plan(message: dict, may_clarify: bool) -> dict:
     if (
         not isinstance(contract, dict)
         or not all(isinstance(contract.get(key), str) for key in CONTRACT_FIELDS)
+        or not isinstance(contract.get("study_type"), str)
+        or contract["study_type"] not in ("general", *BIBLE_TEMPLATES)
+        or not isinstance(contract.get("series_finale"), bool)
+        or (contract["study_type"] == "general" and contract["series_finale"])
         or not isinstance(plan.get("subquestions"), list)
         or not plan["subquestions"]
         or not all(isinstance(item, str) and item.strip() for item in plan["subquestions"])
@@ -114,6 +131,19 @@ def _plan(message: dict, may_clarify: bool) -> dict:
     ):
         raise AgentError("The LLM returned an incomplete research plan.")
     return plan
+
+
+def _study_guidance(contract: dict) -> str:
+    template = BIBLE_TEMPLATES.get(contract["study_type"])
+    if template is None:
+        return ""
+    references = files("gksa").joinpath("references")
+    names = ["bible-study-patterns.md", template]
+    if contract["series_finale"]:
+        names.append("bible-series-finale.md")
+    return "\n\n" + "\n\n".join(
+        references.joinpath(name).read_text(encoding="utf-8") for name in names
+    )
 
 
 def _source_url(url: object) -> bool:
@@ -188,7 +218,8 @@ class ResearchAgent:
         if "clarification" in plan:
             return ResearchResult(clarification=plan["clarification"])
         messages = [
-            _message("system", system + "\n\nExecute the research plan in the request. State material assumptions, "
+            _message("system", system + _study_guidance(plan["contract"])
+                     + "\n\nExecute the research plan using the selected guidance above. State material assumptions, "
                      "compare independent sources, and answer in the selected output language. "
                      "For each important claim, put adjacent [S1], [S2], etc. markers using only "
                      "source IDs returned by web_fetch. Do not write URLs, Markdown links, HTML, "
