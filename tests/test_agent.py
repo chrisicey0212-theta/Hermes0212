@@ -126,6 +126,20 @@ class AgentTest(unittest.TestCase):
         self.assertIsNone(result.clarification)
         self.assertIn("[S1]", result.report)
 
+    def test_reasoning_details_survive_tool_call_round_trip(self):
+        reasoning = [{"type": "reasoning.text", "text": "use the primary source"}]
+        call = tool_call("web_fetch", objective="verify", urls=[SOURCE])
+        call["reasoning_details"] = reasoning
+        agent = self.setup_agent([
+            assistant(json.dumps(PLAN)), call,
+            assistant("憲章於 1945 年 10 月 24 日生效。[S1]"),
+        ], lambda _: httpx.Response(200, json={"results": [{"url": SOURCE, "excerpts": ["24 October 1945"]}]}))
+        result = agent.run("When did the charter enter into force?")
+        self.assertIn("[S1]", result.report)
+        follow_up_messages = self.llm_requests[2]["messages"]
+        tool_assistant = next(message for message in follow_up_messages if message.get("tool_calls"))
+        self.assertEqual(tool_assistant["reasoning_details"], reasoning)
+
     def test_null_clarification_does_not_short_circuit_research(self):
         agent = self.setup_agent([
             assistant(json.dumps({**PLAN, "clarification": None})),

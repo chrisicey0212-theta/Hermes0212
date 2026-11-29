@@ -231,8 +231,9 @@ class ResearchAgent:
                 for call in calls
             ):
                 raise AgentError("The LLM returned malformed tool calls.")
-            assistant = {key: message[key] for key in ("content", "tool_calls", "reasoning_content")
-                         if key in message}
+            assistant = {key: message[key] for key in (
+                "content", "tool_calls", "reasoning_content", "reasoning_details"
+            ) if key in message}
             messages.append({"role": "assistant", **assistant})
             for call in calls:
                 name = call["function"]["name"]
