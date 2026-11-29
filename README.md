@@ -102,7 +102,7 @@ For agents that support the `.agents/skills` convention, copy or reference the w
 .agents/skills/parallel-general-research/
 ```
 
-For other agent hosts, import the same file according to that host's custom-instruction or skill format.
+For other agent hosts, copy the whole folder when the host supports file access. If the host accepts only one instruction file, do not import `SKILL.md` alone: merge the relevant `references/*.md` contents into that copy or adapt the links to accessible URLs/files first.
 
 ## Intended research workflow
 
