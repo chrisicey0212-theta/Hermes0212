@@ -80,8 +80,9 @@ because `?` is a shell metacharacter.
 #### Kilo and OpenCode
 
 Kilo and OpenCode share the `mcp.servers` format. Put the server in **user-global**
-config — `~/.config/kilo2/kilo.json` for Kilo, `~/.config/opencode/opencode.json` for
-OpenCode — not in a project file:
+config — `$XDG_CONFIG_HOME/kilo/kilo.json` for Kilo (normally
+`~/.config/kilo/kilo.json`), `~/.config/opencode/opencode.json` for OpenCode — not in
+a project file:
 
 ```json
 {
@@ -98,14 +99,12 @@ OpenCode — not in a project file:
 }
 ```
 
-Two Kilo behaviours decide that location:
-
-- Project config is untrusted. A header containing `{env:...}` or `{file:...}` makes
-  Kilo drop the entire server entry before substitution, so a checked-in key header
-  never takes effect. This repository therefore does not ship one.
-- A project entry replaces a user-global server with the same name rather than
-  merging its fields. Keeping `parallel` only in user-global config avoids both the
-  sanitizer and that shadowing.
+Set `PARALLEL_API_KEY` in the environment or secret store used to launch Kilo. Kilo
+resolves `{env:PARALLEL_API_KEY}` when it connects, so the key never appears in the
+file. Project config is untrusted: a header containing `{env:...}` or `{file:...}`
+makes Kilo drop the entire server entry before substitution, so a checked-in key
+header never takes effect. This repository therefore keeps `parallel` only in trusted
+user-global config; the project config carries only instructions and skills.
 
 Without a key, omit `oauth` and `headers` and keep the headerless
 `https://mcp.parallel.ai/mcp` URL for the free, rate-limited tools. For OAuth, omit
@@ -248,8 +247,11 @@ printf 'header = "Authorization: Bearer %s"\n' "$PARALLEL_API_KEY" |
 
 - A `serverInfo` result proves only that the endpoint is reachable. An anonymous
   connection returns the same payload, so it does not confirm the key.
-- Authentication is active only when a following `tools/list` request includes
-  `web_research`; anonymous connections list the free tools without it.
+- On the unfiltered endpoint used above, authentication is active when a following
+  `tools/list` request includes `web_research`; anonymous connections list the free
+  tools without it. If the URL or client filters the catalog with `?tools=`, absence
+  of `web_research` only means it was not exposed, so probe the unfiltered endpoint
+  before treating that as an authentication failure.
 - HTTP 401 means the key is missing or invalid, or a wrong header name is in use.
 - HTTP 429 means the unauthenticated rate limit for your network is exhausted; add an
   API key or wait before retrying.
@@ -304,9 +306,11 @@ this checkout load the skill and the repository instructions:
 - `skills` points at the directory that holds `parallel-general-research/`; Kilo also
   discovers `.agents/skills/<name>/SKILL.md` automatically.
 - The Parallel MCP server is deliberately not checked in. Kilo treats project config
-  as untrusted and drops MCP headers containing `{env:...}` or `{file:...}`, and a
-  project entry overrides a user-global server of the same name. Add `parallel` to
-  `~/.config/kilo2/kilo.json` once, following [MCP](#mcp).
+  as untrusted and drops MCP headers containing `{env:...}` or `{file:...}`. Add
+  `parallel` to `$XDG_CONFIG_HOME/kilo/kilo.json` once (normally
+  `~/.config/kilo/kilo.json`), following [MCP](#mcp), with `PARALLEL_API_KEY` exposed
+  by the environment or secret store used to launch Kilo; verify it with
+  `kilo mcp list`.
 - Without an MCP server the skill falls back to the direct Parallel API when
   `PARALLEL_API_KEY` is set, so research still works; `web_research` needs MCP with a
   key or OAuth sign-in.
