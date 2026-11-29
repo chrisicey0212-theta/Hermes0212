@@ -19,6 +19,16 @@ def _loopback(hostname: str | None) -> bool:
         return False
 
 
+def _utf8_clean(value):
+    if isinstance(value, str):
+        return value.encode("utf-8", "replace").decode("utf-8")
+    if isinstance(value, list):
+        return [_utf8_clean(item) for item in value]
+    if isinstance(value, dict):
+        return {_utf8_clean(key): _utf8_clean(item) for key, item in value.items()}
+    return value
+
+
 class ChatClient:
     def __init__(self, api_key: str, base_url: str, model: str, http: httpx.Client):
         try:
@@ -38,7 +48,8 @@ class ChatClient:
             request["tools"] = tools
         try:
             response = self._http.post(
-                self._url, headers={"Authorization": f"Bearer {self._key}"}, json=request, timeout=180
+                self._url, headers={"Authorization": f"Bearer {self._key}"},
+                json=_utf8_clean(request), timeout=180,
             )
             response.raise_for_status()
             message = response.json()["choices"][0]["message"]
