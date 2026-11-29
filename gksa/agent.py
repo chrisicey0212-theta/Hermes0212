@@ -161,10 +161,19 @@ def _source_url(url: object) -> bool:
 
 def _read_pages(data: dict, sources: dict[str, str]) -> dict:
     pages = []
-    for result in data.get("results", []):
+    results = data.get("results")
+    if not isinstance(results, list):
+        results = []
+    for result in results:
+        if not isinstance(result, dict):
+            continue
         url = result.get("url")
-        excerpts = [part for part in result.get("excerpts") or [] if part.strip()]
-        full_content = result.get("full_content") or ""
+        raw_excerpts = result.get("excerpts")
+        excerpts = [
+            part for part in raw_excerpts if isinstance(part, str) and part.strip()
+        ] if isinstance(raw_excerpts, list) else []
+        raw_full_content = result.get("full_content")
+        full_content = raw_full_content if isinstance(raw_full_content, str) else ""
         if not _source_url(url) or not (excerpts or full_content.strip()):
             continue
         source_id = sources.setdefault(url, f"S{len(sources) + 1}")

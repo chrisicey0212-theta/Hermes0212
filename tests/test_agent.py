@@ -284,6 +284,17 @@ class AgentTest(unittest.TestCase):
         self.assertEqual(result.report, "No sources could be read, so no factual conclusions can be provided.")
         self.assertEqual(len(self.parallel_requests), 12)
 
+    def test_malformed_extract_entries_do_not_crash_research(self):
+        agent = self.setup_agent([
+            assistant(json.dumps(PLAN)),
+            tool_call("web_fetch", objective="verify", urls=[SOURCE]),
+            assistant("Unsupported factual answer."),
+        ], lambda _: httpx.Response(200, json={
+            "results": [None, {"url": SOURCE, "excerpts": [None, 1]}, {"url": SOURCE, "full_content": 1}],
+        }))
+        result = agent.run("When did the charter enter into force?", language="en")
+        self.assertEqual(result.report, "No sources could be read, so no factual conclusions can be provided.")
+
     def test_invalid_unicode_report_is_retried_before_output(self):
         agent = self.setup_agent([
             assistant(json.dumps(PLAN)),
