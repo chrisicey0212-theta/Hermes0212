@@ -14,8 +14,8 @@ Follow that skill unless the user explicitly overrides it.
 
 1. Understand the user's purpose before searching.
 2. Do not answer current or source-dependent questions from memory alone.
-3. Use Parallel MCP when available; use the documented Parallel API as fallback.
-4. Search English and Chinese sources when relevant. For Traditional Chinese input, default the final answer to Traditional Chinese while still searching English sources.
+3. Use Parallel MCP when available; use the documented Parallel API as fallback. In hosts with a capable built-in web search (e.g. Devin), route simple facts, targeted retrieval, and known-URL reads through the host engine and reserve Parallel for multi-hop synthesis and contested deep dives; the skill's host-native search split governs.
+4. Search English and Chinese sources when relevant. Default the final answer to English regardless of input language; use another output language (e.g. Traditional Chinese) only when the user explicitly requests it, while still searching English sources. Do not search additional languages such as German unless the user asks or the topic's primary evidence is inherently in that language.
 5. Use primary, official, academic, or peer-reviewed sources whenever available.
 6. Cite claims adjacent to the evidence; never invent citations or bibliographic details.
 7. Represent competing interpretations fairly, especially in theology, psychology, history, and current events.

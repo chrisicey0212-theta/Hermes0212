@@ -30,7 +30,7 @@ Before searching, silently establish the research contract:
 |---|---|
 | User purpose | inform, compare, decide, critique, study, fact-check, or prepare teaching material |
 | Exact question | what must be answered, not just the broad topic |
-| Output language | user's language unless they explicitly choose another |
+| Output language | English by default, even for non-English input; another language only when the user explicitly requests it |
 | Depth | quick answer, structured overview, deep research report, or source dossier |
 | Time sensitivity | historical, current, breaking news, or time-bound |
 | Evidence standard | academic, official/primary, journalistic, pastoral/devotional, clinical, or mixed |
@@ -63,15 +63,24 @@ Use a Gemini Deep Research-style loop, but do not expose private chain-of-though
 
 Tool names can vary slightly by host. Inspect the connected MCP catalog and use the closest equivalent.
 
+### Host-native search split
+
+Some hosts have a capable built-in web search and page reader (for example Devin's builtin `web_search`/`web_get_contents`). Using them costs nothing extra and adds no Parallel latency, so **do not route every lookup through Parallel** when such a host engine exists. Split the work:
+
+- **Host-native engine:** simple facts and current facts, single targeted retrieval for one missing angle or counterargument, freshness checks, reading specific known URLs (including user-supplied ones), and verification reads of individual high-authority pages.
+- **Parallel:** multi-hop synthesis (`web_research`), contested questions needing broad systematic coverage, deep dives, and any retrieval where the host engine returns thin or no results.
+
+Treat the host engine as the first try for cheap retrieval and Parallel as the research engine for synthesis and coverage. If the host engine is weak or absent, fall back to the Parallel-only selection below. The standalone Python runtime has no host engine and always uses Parallel directly.
+
 ### Endpoint selection guide
 
-1. **Simple fact or current fact:** use `web_research` with `reasoning_effort="low"`.
+1. **Simple fact or current fact:** use the host-native engine when available; otherwise `web_research` with `reasoning_effort="low"`.
 2. **Normal research answer or short report:** use `web_research` with `medium`; then verify key claims from its citations.
-3. **Contested academic, theological, psychological, or multi-part question:** decompose into subquestions. Use `web_search` for targeted bilingual retrieval and `web_fetch` for primary/high-authority sources. Use `web_research` `medium` or `high` as a cross-check or synthesis assistant.
+3. **Contested academic, theological, psychological, or multi-part question:** decompose into subquestions. Use `web_search` for targeted bilingual retrieval and `web_fetch` for primary/high-authority sources — or the host-native equivalents when available and sufficient. Use `web_research` `medium` or `high` as a cross-check or synthesis assistant.
 4. **Very broad deep-dive report:** use Responses `high` for interactive work, or Task API Deep Research with `pro`/`ultra` when the user accepts asynchronous latency and higher cost.
-5. **Specific URLs supplied by user:** use `web_fetch`; do not search first unless context is missing.
-6. **Need exact quotations or document language:** use `web_fetch` even if search excerpts look sufficient.
-7. **Breaking news:** use `web_search` first for freshness and source diversity, then `web_fetch` primary statements or major outlets. Use `web_research low/medium` only as a synthesis cross-check.
+5. **Specific URLs supplied by user:** use `web_fetch` or the host-native page reader; do not search first unless context is missing.
+6. **Need exact quotations or document language:** use `web_fetch` or the host-native reader even if search excerpts look sufficient.
+7. **Breaking news:** use `web_search` or the host-native engine first for freshness and source diversity, then `web_fetch` primary statements or major outlets. Use `web_research low/medium` only as a synthesis cross-check.
 
 ## 3. Direct API fallback
 
@@ -179,11 +188,10 @@ Use Task API only for large reports, batch research, or when the user explicitly
 
 The output language and the search languages are separate decisions.
 
-### Default for Traditional Chinese input
+### Default output language: English
 
-If the user writes in Traditional Chinese or asks for 繁體中文：
+Write the final answer in **English by default, regardless of input language** — including when the user writes in Chinese. Translation of the synthesis into another language is a significant fraction of total report latency, so do not pay it unless asked. Only when the user **explicitly requests** another output language (e.g. asks for 繁體中文, or answers in that language when asked) write the final answer in that language. When Traditional Chinese output is explicitly requested:
 
-- write the final answer in **Traditional Chinese**;
 - search in **English plus Chinese when Chinese-language evidence is relevant or useful**; do not force Chinese queries for topics where they cannot add evidence;
 - use Traditional Chinese queries first for Chinese-language sources, but do not omit English scholarship or international reporting;
 - for topics where Simplified Chinese sources dominate, search a Simplified variant too, while keeping the final output in Traditional Chinese;
@@ -209,9 +217,10 @@ Simplified Chinese when useful:
 
 ### Other language situations
 
-- If the user writes in English, output in English, but still search non-English sources when the subject is local or non-Anglophone.
 - If the user explicitly selects an output language, obey it regardless of input language.
+- Search languages and output language are separate decisions: even with English output, add the user's language and other relevant languages to the **search** when the subject is local or non-Anglophone.
 - If the topic concerns a country or tradition, search that country/tradition's primary language in addition to English.
+- Do not add further search languages beyond English plus the user/topic languages — in particular do not search German or other additional languages unless the user explicitly asks, or the topic's primary evidence is inherently in that language. Extra language breadth costs latency; cite the English-language scholarship of those traditions instead.
 - Do not silently narrow the evidence base to English-language sources.
 
 ### Traditional Chinese style
@@ -268,7 +277,7 @@ Unless the user requests another style:
 
 Use when the user asks a narrow fact.
 
-1. Run one `web_research` low call or one targeted `web_search`.
+1. On a host with a capable native engine, run one native search; otherwise run one `web_research` low call or one targeted `web_search`.
 2. Verify the key source if the fact is important.
 3. Answer directly with citations and date context.
 
@@ -279,8 +288,8 @@ Use for most Bible study, psychology, or general research requests.
 1. Build 3–6 subquestions.
 2. Run one `web_research` medium call with explicit instructions to search English sources and, when relevant to the topic or user, Chinese sources.
 3. Inspect its citations and search trail.
-4. Use `web_search` for missing angles or counterarguments.
-5. Use `web_fetch` for 2–5 primary/high-authority sources that support load-bearing claims.
+4. Use `web_search` — or the host-native engine when available and sufficient — for missing angles or counterarguments.
+5. Use `web_fetch` or the host-native page reader for 2–5 primary/high-authority sources that support load-bearing claims.
 6. Synthesize independently in the chosen output language.
 7. Include limitations and confidence.
 
@@ -290,7 +299,7 @@ Use for authorship disputes, doctrinal controversy, clinical efficacy debates, h
 
 1. Define the competing positions before searching.
 2. Search each position in its strongest form, not strawman form.
-3. Include English queries plus every additional language whose sources are relevant to the topic, evidence base, or user context; if Chinese-language scholarship and another original-language primary record both matter, search both rather than choosing only one.
+3. Include English queries plus the user's language and any language whose sources are primary evidence for the topic, within the limits of the multilingual protocol in section 4: do not add further languages (e.g. German) unless the user explicitly asks or the primary evidence is inherently in that language; if Chinese-language scholarship and another original-language primary record both matter, search both rather than choosing only one.
 4. Collect evidence for and against each position.
 5. Fetch primary/academic sources for the strongest claims.
 6. Use `web_research` medium/high as an independent cross-check.
@@ -308,7 +317,7 @@ Use when the user explicitly requests deep research or a comprehensive report.
 
 ### Gemini-style analytical scaffold for contested knowledge questions
 
-Use this scaffold when the user asks about a contested academic, historical, theological, psychological, or public question and expects more than a shallow summary. It is inferred from strong deep-research reports: it does not copy any model's hidden reasoning, but reproduces the visible analytical structure.
+Use this scaffold when the user asks about a contested academic, historical, theological, psychological, or public question and expects more than a shallow summary. It is inferred from strong deep-research reports: it does not copy any model's hidden reasoning, but reproduces the visible analytical structure. The scaffold structures the **reasoning**; the delivered report still follows the prose-first formal essay style of section 8 — scaffold steps become developed paragraphs, not bullet fragments.
 
 1. **Frame the object before the controversy.** Start with a compact overview of the text, person, theory, event, or claim itself: structure, authorship claims, key definitions, and why the question matters.
 2. **Reconstruct the history of the positions.** Do not present only today's consensus. Explain how the scholarly or expert position evolved, including early simple versions and later refinements. For example, distinguish “one late author” from “multi-stage composition and redaction.”
@@ -342,26 +351,30 @@ Every important factual claim needs support, but do not citation-dump.
 - If Parallel gives citation annotations or a search trail, use them; do not invent missing titles, dates, authors, or DOIs.
 - If no good source exists, say so explicitly instead of filling gaps from memory.
 
-Recommended report citation structure:
+Recommended report citation structure: citations sit inline in the prose, adjacent to the claims they support, as in `……學者據此推論成書於危機期間（[Segal, Brill](url)；[WiBiLex](url)）`. An optional closing evidence-strength table may summarize `來源｜類型｜語言｜用於支持｜限制`, but it supplements the prose rather than replacing it.
 
-```markdown
-## 主要發現
-- 核心論點……（[Oxford source](url)；[JBL paper](url)）
+## 8. Report structure and style
 
-## 來源與證據強度
-| 來源 | 類型 | 語言 | 用於支持 | 限制 |
-|---|---|---|---|---|
-```
+### Prose-first formal essay style
 
-## 8. Report structure
+Write the report as a **formal academic essay in continuous prose**, not as a bullet-point layman summary. The user reads these reports as research material: the analysis should unfold in connected paragraphs that carry the reasoning from observation to inference to counter-inference. Rules:
+
+- The main body is full paragraphs. Do not fragment analysis into bullet lists.
+- Use tables only for genuinely tabular comparisons — evidence-strength grading, positions side-by-side, chronological endpoints — never as a substitute for arguing in prose.
+- Use bullets only for genuinely parallel short items (e.g., a list of sources or corpus parts), and prefer weaving even those into prose when they are few.
+- Section headings organize the essay; under each heading write developed paragraphs, each carrying one sustained point.
+- Keep the register scholarly and precise even when the topic is devotional; accessibility comes from clear prose, not from list-style simplification.
+- Instructions inside this skill may be written as bullets; the report delivered to the user may not, except as allowed above.
+
+### Default section order
 
 Adapt to the user, but default to this order:
 
-1. **Direct answer / executive summary** — 3–8 sentences or bullets.
+1. **Direct answer / executive summary** — a short prose opening of 3–8 sentences.
 2. **Scope and method** — what was searched, languages, evidence types, as-of date.
-3. **Key findings** — organized by question or theme, not by webpage.
-4. **Evidence matrix** — claim, support, counterevidence, strength.
-5. **Competing interpretations** — strongest version of each side.
+3. **Key findings** — organized by question or theme, not by webpage, in developed prose.
+4. **Evidence assessment** — claim, support, counterevidence, strength; a comparative table is acceptable here.
+5. **Competing interpretations** — strongest version of each side, in prose.
 6. **Uncertainties and limitations** — what remains unknown or contested.
 7. **Practical takeaway** — what the user can safely conclude.
 8. **References** — grouped by academic/primary, reference, journalism, advocacy/confessional, Chinese-language sources.
@@ -372,6 +385,9 @@ For short answers, compress this to: answer, evidence, uncertainty, sources.
 
 Parallel usage is not free when authenticated unless covered by account credits. Prefer the cheapest tool that meets the evidence requirement.
 
+Read [latency and speed](references/latency-and-speed.md) before any multi-call research plan: it records measured timings, the concurrency rule that dominates end-to-end latency, response-envelope handling, and the stable MCP tool schemas so no discovery round-trips are needed.
+
+- Run independent `web_research` calls **concurrently**; serial execution multiplies wall time.
 - Use `web_search` when excerpts are enough.
 - Use `web_fetch` only for important URLs.
 - Use `web_research low` for simple facts, `medium` by default, and reserve `high` for genuinely complex synthesis.
@@ -396,7 +412,7 @@ Prices can change. Check `https://docs.parallel.ai/getting-started/pricing` befo
 
 - If `web_research` is unavailable because the MCP connection is unauthenticated, first check whether OAuth sign-in or a Parallel API key is already configured. Prefer the authenticated MCP connection when OAuth or key-authenticated MCP is available because it preserves the MCP workflow and usage metadata. Use the direct Responses API only when a Parallel API key exists but cannot be used to authenticate MCP, or when MCP is absent entirely. If neither OAuth nor an API key exists, go straight to `web_search` plus `web_fetch`, or explain that authenticated research is unavailable.
 - If MCP is absent but an API key is available, use direct API endpoints.
-- If neither is available, use the host's native web search but label it as fallback and weaken confidence accordingly.
+- If neither is available, use the host's native web search. Where that engine is capable and reaches the primary or authoritative sources the claim needs, treat the evidence normally; label it as fallback and weaken confidence only when the native results are thin, indirect, or cannot reach the sources the evidence standard requires.
 - If a fetch fails, use cached results or another independent source; do not cite an unread page as if read.
 - If Chinese sources are sparse, say the evidence base is mostly English rather than pretending balance.
 - If sources are biased or confessional, identify the standpoint and use them for that viewpoint, not as neutral proof.
@@ -407,7 +423,7 @@ Prices can change. Check `https://docs.parallel.ai/getting-started/pricing` befo
 Before answering, verify:
 
 - The answer addresses the user's actual purpose, not just the topic.
-- The output language matches the user's requested or implied language.
+- The output language is English by default, or the language the user explicitly requested; input language alone never implies output language.
 - English and appropriate Chinese/original-language sources were considered.
 - Key claims have adjacent citations.
 - Current information includes an as-of date or time when relevant.
@@ -450,7 +466,7 @@ User input:
 
 Agent workflow:
 
-1. Infer output language: Traditional Chinese.
+1. Output language: English (the user did not explicitly request another language; Chinese input alone does not select Chinese output).
 2. Define subquestions: composition layers, Daniel 11, historical anachronisms, linguistics, genre, manuscript/canon evidence, conservative responses.
 3. Use `web_research` medium with instructions for English and Chinese academic sources.
 4. Search targeted gaps with queries such as:
@@ -459,6 +475,6 @@ Agent workflow:
    - `但以理書 作者 年代`
    - `但以理書 馬加比 學者`
 5. Fetch Oxford/Brill/JBL or primary text pages for load-bearing claims.
-6. Draft the report in Traditional Chinese, with English technical terms in parentheses where useful.
+6. Draft the report in English (the default output language), unless the user explicitly requested another language such as Traditional Chinese.
 7. Explicitly distinguish `composition`, `redaction`, `manuscript copy`, and `canonization`.
 8. Cite adjacent sources and grade evidence strength.

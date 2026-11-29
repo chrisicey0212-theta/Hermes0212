@@ -60,6 +60,16 @@ and adds a series-finale guide when the request calls for a retrospective or a c
 
 Run mocked tests without API keys: `python -m unittest discover -s tests -v`.
 
+### Processing large Parallel responses
+
+Responses API envelopes are large JSON files whose `output` array mixes the search trail with the final answer; reading them raw into a model's context wastes tokens and time. The repo's standard processing tool is [`gksa/envelope.py`](gksa/envelope.py), a schema-aware extractor (the Python runtime applies it automatically before responses reach the model). For MCP hosts or manual analysis, save the raw response and run:
+
+```bash
+python -m gksa.envelope response.json   # writes response.compact.json
+```
+
+The compact file carries the answer text, citations with their positions in the answer, and a compact search trail (queries run, pages opened) — everything an agent needs, typically 3–5x smaller than the envelope. Generic JSON tools (jq, gron, jmespath) can slice these files but do not know the schema.
+
 ## Parallel setup
 
 ### MCP
