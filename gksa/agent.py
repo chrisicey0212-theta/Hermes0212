@@ -40,7 +40,9 @@ PLAN = (
 )
 CITATIONS = re.compile(r"\[S([1-9]\d*)\]")
 OTHER_LINKS = re.compile(r"\]\s*\(|\]\s*\[|^\s*\[[^\]]+\]:|https?://|\bwww\.|<\s*/?[a-z]", re.I | re.M)
-URL_CANDIDATES = re.compile(r"https?://[^\s<>\"'()]+", re.I)
+URL_CANDIDATES = re.compile(
+    r"https?://(?:\[[0-9a-f:.]+\][^\s<>\"'()\[\]]*|[^\s<>\"'()\[\]]+)", re.I
+)
 MAX_TOOL_CALLS = 12
 
 

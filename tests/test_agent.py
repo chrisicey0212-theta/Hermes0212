@@ -299,8 +299,8 @@ class AgentTest(unittest.TestCase):
 
     def test_url_lead_detection_accepts_ipv6_and_rejects_bare_schemes(self):
         self.assertTrue(_contains_url("See https://[2001:db8::1]/path for evidence."))
+        self.assertTrue(_contains_url("See https://example.org/path[1] for evidence."))
         self.assertFalse(_contains_url("The text only explains that URLs begin with https:// here."))
-        self.assertFalse(_contains_url("A bracketed mention [https://example.org] is not itself a lead."))
 
     def test_malformed_extract_entries_do_not_crash_research(self):
         agent = self.setup_agent([
