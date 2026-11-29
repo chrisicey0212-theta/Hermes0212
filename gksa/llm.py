@@ -1,3 +1,6 @@
+from ipaddress import ip_address
+from urllib.parse import urlsplit
+
 import httpx
 
 
@@ -5,8 +8,22 @@ class LLMError(RuntimeError):
     pass
 
 
+def _loopback(hostname: str | None) -> bool:
+    if not hostname:
+        return False
+    if hostname.rstrip(".").lower() == "localhost":
+        return True
+    try:
+        return ip_address(hostname).is_loopback
+    except ValueError:
+        return False
+
+
 class ChatClient:
     def __init__(self, api_key: str, base_url: str, model: str, http: httpx.Client):
+        parts = urlsplit(base_url)
+        if parts.scheme != "https" and not (parts.scheme == "http" and _loopback(parts.hostname)):
+            raise ValueError("LLM base URL must use HTTPS, except for loopback development endpoints.")
         self._key = api_key
         self._url = base_url.rstrip("/") + "/chat/completions"
         self._model = model

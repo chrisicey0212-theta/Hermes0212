@@ -59,6 +59,14 @@ class AgentTest(unittest.TestCase):
         parallel = ParallelClient("parallel-key", http)
         return ResearchAgent(ChatClient("llm-key", "https://llm.example/v1/", "test-model", http), parallel)
 
+    def test_remote_plain_http_endpoint_is_rejected(self):
+        http = httpx.Client(transport=httpx.MockTransport(lambda request: httpx.Response(200)))
+        self.addCleanup(http.close)
+        with self.assertRaisesRegex(ValueError, "must use HTTPS"):
+            ChatClient("llm-key", "http://llm.example/v1", "test-model", http)
+        ChatClient("llm-key", "http://127.0.0.1:8000/v1", "test-model", http)
+        ChatClient("llm-key", "http://localhost:8000/v1", "test-model", http)
+
     def test_plans_then_falls_back_and_repairs_unfetched_citation(self):
         def parallel(request):
             if request.url.path == "/v1/responses":
