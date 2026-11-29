@@ -210,6 +210,14 @@ def _english_language(language: str) -> bool:
     return locale == "english" or locale == "en" or locale.startswith("en-")
 
 
+def _valid_unicode(text: str) -> bool:
+    try:
+        text.encode("utf-8")
+    except UnicodeEncodeError:
+        return False
+    return True
+
+
 class ResearchAgent:
     def __init__(self, llm, parallel: ParallelClient):
         self.llm = llm
@@ -232,6 +240,7 @@ class ResearchAgent:
             if (
                 isinstance(translated, str) and translated.strip()
                 and len(translated.strip()) <= 240
+                and _valid_unicode(translated.strip())
                 and not CITATIONS.search(translated)
                 and not OTHER_LINKS.search(translated)
             ):

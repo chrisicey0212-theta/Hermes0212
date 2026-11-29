@@ -210,6 +210,18 @@ class AgentTest(unittest.TestCase):
         translation_request = self.llm_requests[-1]
         self.assertEqual(json.loads(translation_request["messages"][1]["content"])["target_language"], "fr")
 
+    def test_invalid_unicode_translation_falls_back_to_english_notice(self):
+        agent = self.setup_agent([
+            assistant(json.dumps(PLAN)),
+            tool_call("web_fetch", objective="verify", urls=[SOURCE]),
+            assistant("Unsupported factual answer."),
+            assistant(json.dumps({"notice": "Aucune source \ud800"})),
+        ], lambda _: httpx.Response(200, json={
+            "results": [], "errors": [{"url": SOURCE, "error_type": "fetch_error"}],
+        }))
+        result = agent.run("When did the charter enter into force?", language="fr")
+        self.assertEqual(result.report, "No sources could be read, so no factual conclusions can be provided.")
+
     def test_leads_left_unfetched_are_an_error_not_a_no_evidence_report(self):
         def parallel(request):
             self.assertEqual(request.url.path, "/v1/search")
