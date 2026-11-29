@@ -193,6 +193,36 @@ class AgentTest(unittest.TestCase):
         result = agent.run("When was the charter signed?", language="en")
         self.assertEqual(result.report, "No sources could be read, so no factual conclusions can be provided.")
 
+    def test_leads_left_unfetched_are_an_error_not_a_no_evidence_report(self):
+        def parallel(request):
+            self.assertEqual(request.url.path, "/v1/search")
+            return httpx.Response(200, json={"results": [{"url": SOURCE}]})
+
+        agent = self.setup_agent([
+            assistant(json.dumps(PLAN)),
+            tool_call("web_search", objective="find sources", search_queries=["UN charter"]),
+            assistant("The charter entered into force in 1800."),
+            assistant("The charter entered into force in 1800."),
+        ], parallel)
+        with self.assertRaisesRegex(AgentError, "fetch relevant sources"):
+            agent.run("When did the charter enter into force?", language="en")
+
+    def test_tool_limit_with_failed_fetches_returns_evidence_limitation(self):
+        def parallel(request):
+            self.assertEqual(request.url.path, "/v1/extract")
+            return httpx.Response(200, json={
+                "results": [], "errors": [{"url": SOURCE, "error_type": "fetch_error"}],
+            })
+
+        agent = self.setup_agent(
+            [assistant(json.dumps(PLAN))]
+            + [tool_call("web_fetch", objective="verify", urls=[SOURCE]) for _ in range(12)],
+            parallel,
+        )
+        result = agent.run("When did the charter enter into force?", language="en")
+        self.assertEqual(result.report, "No sources could be read, so no factual conclusions can be provided.")
+        self.assertEqual(len(self.parallel_requests), 12)
+
     def test_a_model_cannot_bypass_citation_check_with_raw_markdown_link(self):
         agent = self.setup_agent([
             assistant(json.dumps(PLAN)),

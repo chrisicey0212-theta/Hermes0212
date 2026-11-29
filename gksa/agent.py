@@ -283,12 +283,14 @@ class ResearchAgent:
         while True:
             can_call = calls_made < MAX_TOOL_CALLS
             if not can_call and not sources:
+                if has_leads and not attempted_fetch:
+                    raise AgentError("The LLM exhausted the tool budget without fetching available evidence.")
                 break
             message = self.llm.complete(messages, tools if can_call else None)
             calls = message.get("tool_calls") or []
             if not calls:
                 try:
-                    if not report_retry and (not calls_made or (has_leads and not attempted_fetch)):
+                    if not calls_made or (has_leads and not attempted_fetch):
                         raise AgentError("Use the evidence tools and fetch relevant sources before reporting.")
                     if not sources:
                         break
