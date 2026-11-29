@@ -184,7 +184,7 @@ The output language and the search languages are separate decisions.
 If the user writes in Traditional Chinese or asks for 繁體中文：
 
 - write the final answer in **Traditional Chinese**;
-- search in **both English and Chinese** unless the user restricts scope;
+- search in **English plus Chinese when Chinese-language evidence is relevant or useful**; do not force Chinese queries for topics where they cannot add evidence;
 - use Traditional Chinese queries first for Chinese-language sources, but do not omit English scholarship or international reporting;
 - for topics where Simplified Chinese sources dominate, search a Simplified variant too, while keeping the final output in Traditional Chinese;
 - for biblical, theological, psychological, or scientific topics, prioritize original technical terminology in English plus Chinese equivalents.
@@ -273,7 +273,7 @@ Use when the user asks a narrow fact.
 Use for most Bible study, psychology, or general research requests.
 
 1. Build 3–6 subquestions.
-2. Run one `web_research` medium call with explicit instructions to search English and Chinese sources.
+2. Run one `web_research` medium call with explicit instructions to search English sources and, when relevant to the topic or user, Chinese sources.
 3. Inspect its citations and search trail.
 4. Use `web_search` for missing angles or counterarguments.
 5. Use `web_fetch` for 2–5 primary/high-authority sources that support load-bearing claims.
@@ -286,7 +286,7 @@ Use for authorship disputes, doctrinal controversy, clinical efficacy debates, h
 
 1. Define the competing positions before searching.
 2. Search each position in its strongest form, not strawman form.
-3. Include English and Chinese queries; add original-language queries where relevant.
+3. Include English queries plus Chinese or original-language queries when those sources are relevant to the topic, evidence base, or user context.
 4. Collect evidence for and against each position.
 5. Fetch primary/academic sources for the strongest claims.
 6. Use `web_research` medium/high as an independent cross-check.
