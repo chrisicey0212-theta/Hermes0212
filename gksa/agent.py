@@ -189,6 +189,9 @@ def _render_report(draft: str, sources: dict[str, str]) -> str:
     return CITATIONS.sub(lambda match: f"[S{match[1]}](<{urls['S' + match[1]]}>)", draft)
 
 
+ENGLISH_LIMITATION = "No sources could be read, so no factual conclusions can be provided."
+
+
 def _evidence_limitation(language: str) -> str:
     locale = language.strip().casefold().replace("_", "-")
     if locale in {"traditional chinese", "繁體中文"} or locale.startswith(
@@ -199,13 +202,43 @@ def _evidence_limitation(language: str) -> str:
         locale == "zh" or locale.startswith("zh-")
     ):
         return "无法读取任何来源，因此不能提供事实结论。"
-    return "No sources could be read, so no factual conclusions can be provided."
+    return ENGLISH_LIMITATION
+
+
+def _english_language(language: str) -> bool:
+    locale = language.strip().casefold().replace("_", "-")
+    return locale == "english" or locale == "en" or locale.startswith("en-")
 
 
 class ResearchAgent:
     def __init__(self, llm, parallel: ParallelClient):
         self.llm = llm
         self.parallel = parallel
+
+    def _localized_evidence_limitation(self, language: str) -> str:
+        notice = _evidence_limitation(language)
+        if notice != ENGLISH_LIMITATION or _english_language(language):
+            return notice
+        messages = [
+            _message("system", "Translate one fixed evidence-limitation notice into the target language. "
+                     "Return only one JSON object like {\"notice\":\"translation\"}. Do not add facts, "
+                     "explanations, links, citations, or Markdown."),
+            _message("user", _json({"target_language": language, "text": ENGLISH_LIMITATION})),
+        ]
+        try:
+            raw = re.sub(r"^\s*```(?:json)?\s*|\s*```\s*$", "", _content(self.llm.complete(messages)))
+            data = json.loads(raw)
+            translated = data.get("notice") if isinstance(data, dict) else None
+            if (
+                isinstance(translated, str) and translated.strip()
+                and len(translated.strip()) <= 240
+                and not CITATIONS.search(translated)
+                and not OTHER_LINKS.search(translated)
+            ):
+                return translated.strip()
+        except (AgentError, LLMError, ValueError):
+            pass
+        return notice
 
     def run(
         self, question: str, *, language: str | None = None, depth: str | None = None,
@@ -334,7 +367,9 @@ class ResearchAgent:
             if calls_made >= MAX_TOOL_CALLS:
                 messages.append(_message("user", "Tool budget exhausted. Write the audited final report "
                                          "now and state any gaps in fetched evidence."))
-        return ResearchResult(report=_evidence_limitation(language or plan["contract"]["language"]))
+        return ResearchResult(
+            report=self._localized_evidence_limitation(language or plan["contract"]["language"])
+        )
 
     def _dispatch(self, name: str, raw: str, enabled: list[dict], sources: dict[str, str]) -> dict:
         schema = next((tool["function"]["parameters"] for tool in enabled

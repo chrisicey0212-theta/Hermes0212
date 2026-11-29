@@ -193,6 +193,23 @@ class AgentTest(unittest.TestCase):
         result = agent.run("When was the charter signed?", language="en")
         self.assertEqual(result.report, "No sources could be read, so no factual conclusions can be provided.")
 
+    def test_no_evidence_notice_is_translated_to_selected_language(self):
+        agent = self.setup_agent([
+            assistant(json.dumps(PLAN)),
+            tool_call("web_fetch", objective="verify", urls=[SOURCE]),
+            assistant("Unsupported factual answer."),
+            assistant('{"notice":"Aucune source n’a pu être lue, aucune conclusion factuelle ne peut être fournie."}'),
+        ], lambda _: httpx.Response(200, json={
+            "results": [], "errors": [{"url": SOURCE, "error_type": "fetch_error"}],
+        }))
+        result = agent.run("When did the charter enter into force?", language="fr")
+        self.assertEqual(
+            result.report,
+            "Aucune source n’a pu être lue, aucune conclusion factuelle ne peut être fournie.",
+        )
+        translation_request = self.llm_requests[-1]
+        self.assertEqual(json.loads(translation_request["messages"][1]["content"])["target_language"], "fr")
+
     def test_leads_left_unfetched_are_an_error_not_a_no_evidence_report(self):
         def parallel(request):
             self.assertEqual(request.url.path, "/v1/search")
