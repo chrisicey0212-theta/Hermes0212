@@ -286,7 +286,7 @@ Use for authorship disputes, doctrinal controversy, clinical efficacy debates, h
 
 1. Define the competing positions before searching.
 2. Search each position in its strongest form, not strawman form.
-3. Include English queries plus Chinese or original-language queries when those sources are relevant to the topic, evidence base, or user context.
+3. Include English queries plus every additional language whose sources are relevant to the topic, evidence base, or user context; if Chinese-language scholarship and another original-language primary record both matter, search both rather than choosing only one.
 4. Collect evidence for and against each position.
 5. Fetch primary/academic sources for the strongest claims.
 6. Use `web_research` medium/high as an independent cross-check.
