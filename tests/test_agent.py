@@ -163,6 +163,24 @@ class AgentTest(unittest.TestCase):
         self.assertIsNone(result.clarification)
         self.assertIn("[S1]", result.report)
 
+    def test_no_fetched_evidence_requires_explicit_gap_report(self):
+        def parallel(request):
+            self.assertEqual(request.url.path, "/v1/extract")
+            return httpx.Response(200, json={
+                "results": [],
+                "errors": [{"url": SOURCE, "error_type": "fetch_error"}],
+            })
+
+        agent = self.setup_agent([
+            assistant(json.dumps(PLAN)),
+            tool_call("web_fetch", objective="verify", urls=[SOURCE]),
+            assistant("憲章於 1945 年 10 月 24 日生效。"),
+            assistant("[NO_FETCHED_EVIDENCE] 無法讀取任何來源，因此不能提供事實結論。"),
+        ], parallel)
+        result = agent.run("When did the charter enter into force?")
+        self.assertEqual(result.report, "無法讀取任何來源，因此不能提供事實結論。")
+        self.assertIn("no evidence could be fetched", self.llm_requests[3]["messages"][-1]["content"])
+
     def test_a_model_cannot_bypass_citation_check_with_raw_markdown_link(self):
         agent = self.setup_agent([
             assistant(json.dumps(PLAN)),
