@@ -210,21 +210,34 @@ class AgentTest(unittest.TestCase):
             with self.subTest(study_type=study_type, series_finale=series_finale):
                 contract = {**PLAN["contract"], "study_type": study_type,
                             "series_finale": series_finale, "question": question}
+                draft = {**PLAN, "contract": contract}
+                revised = {
+                    **draft,
+                    "query_plan": [*draft["query_plan"],
+                                   {"language": "en", "queries": ["target text named edition"]}],
+                }
                 agent = self.setup_agent([
-                    assistant(json.dumps({**PLAN, "contract": contract})),
+                    assistant(json.dumps(draft)),
+                    assistant(json.dumps(revised)),
                     tool_call("web_fetch", objective="read the target passage", urls=[SOURCE]),
                     assistant("經文分析。[S1]"),
                 ], lambda _: httpx.Response(200, json={
                     "results": [{"url": SOURCE, "excerpts": ["Bible text"]}],
                 }))
                 agent.run(question)
-                planning, researching = self.llm_requests[:2]
+                planning, replanning, researching = self.llm_requests[:3]
                 self.assertIn("bible_controversy", planning["messages"][0]["content"])
                 self.assertIn("not merely because the chapter is the last one", planning["messages"][0]["content"])
+                self.assertEqual(json.loads(replanning["messages"][1]["content"])["draft_research_plan"], draft)
+                self.assertEqual(json.loads(researching["messages"][1]["content"])["research_plan"], revised)
+                planning_guidance = replanning["messages"][0]["content"]
+                self.assertIn("# Bible-study patterns", planning_guidance)
                 guidance = researching["messages"][0]["content"]
                 self.assertIn("# Bible-study patterns", guidance)
                 self.assertEqual("# Series-finale overlay" in guidance, series_finale)
+                self.assertEqual("# Series-finale overlay" in planning_guidance, series_finale)
                 for kind, heading in templates.items():
+                    self.assertEqual(heading in planning_guidance, kind == study_type)
                     self.assertEqual(heading in guidance, kind == study_type)
 
     def test_invalid_study_route_retries_before_researching(self):

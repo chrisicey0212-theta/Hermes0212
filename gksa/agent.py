@@ -219,15 +219,30 @@ class ResearchAgent:
         if clarification is not None:
             plan_instruction += " A clarification was supplied; proceed with assumptions and do not ask again."
         plan_messages = [_message("system", plan_instruction), _message("user", _json(request))]
-        try:
-            plan = _plan(self.llm.complete(plan_messages), clarification is None)
-        except AgentError:
-            plan_messages[0]["content"] += "\nReturn only valid JSON with all requested fields."
-            plan = _plan(self.llm.complete(plan_messages), clarification is None)
+
+        def complete_plan(messages: list[dict], may_clarify: bool) -> dict:
+            try:
+                return _plan(self.llm.complete(messages), may_clarify)
+            except AgentError:
+                messages[0]["content"] += "\nReturn only valid JSON with all requested fields."
+                return _plan(self.llm.complete(messages), may_clarify)
+
+        plan = complete_plan(plan_messages, clarification is None)
         if "clarification" in plan:
             return ResearchResult(clarification=plan["clarification"])
+        guidance = _study_guidance(plan["contract"])
+        if guidance:
+            revision_messages = [
+                _message("system", system + guidance + "\n\n" + PLAN +
+                         "\n\nA draft research plan is supplied before the selected study guidance was available. "
+                         "Revise it only where that guidance improves the evidence plan, then return the complete "
+                         "JSON plan. Do not ask a clarification question at this stage."),
+                _message("user", _json({**request, "draft_research_plan": plan})),
+            ]
+            plan = complete_plan(revision_messages, False)
+            guidance = _study_guidance(plan["contract"])
         messages = [
-            _message("system", system + _study_guidance(plan["contract"])
+            _message("system", system + guidance
                      + "\n\nExecute the research plan using the selected guidance above. State material assumptions, "
                      "compare independent sources, and answer in the selected output language. "
                      "For each important claim, put adjacent [S1], [S2], etc. markers using only "
