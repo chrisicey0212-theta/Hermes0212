@@ -40,6 +40,7 @@ PLAN = (
 )
 CITATIONS = re.compile(r"\[S([1-9]\d*)\]")
 OTHER_LINKS = re.compile(r"\]\s*\(|\]\s*\[|^\s*\[[^\]]+\]:|https?://|\bwww\.|<\s*/?[a-z]", re.I | re.M)
+URL_CANDIDATES = re.compile(r"https?://[^\s<>\"'()\[\]]+", re.I)
 MAX_TOOL_CALLS = 12
 
 
@@ -220,7 +221,10 @@ def _valid_unicode(text: str) -> bool:
 
 def _contains_url(value) -> bool:
     if isinstance(value, str):
-        return bool(re.search(r"https?://", value, re.I))
+        return any(
+            _source_url(match.group(0).rstrip(".,;:!?"))
+            for match in URL_CANDIDATES.finditer(value)
+        )
     if isinstance(value, dict):
         return any(_contains_url(item) for item in value.values())
     if isinstance(value, list):

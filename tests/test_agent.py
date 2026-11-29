@@ -229,7 +229,7 @@ class AgentTest(unittest.TestCase):
             assistant("Unsupported factual answer."),
         ], lambda _: httpx.Response(200, json={
             "status": "completed",
-            "output": [{"type": "message", "content": [{"text": "No source URL was returned."}]}],
+            "output": [{"type": "message", "content": [{"text": "No source URL was returned; the answer only discussed https:// syntax."}]}],
         }))
         result = agent.run("When did the charter enter into force?", language="en")
         self.assertEqual(result.report, "No sources could be read, so no factual conclusions can be provided.")
