@@ -320,6 +320,17 @@ Use when the user explicitly requests deep research or a comprehensive report.
 4. Audit the result; do not treat length as quality.
 5. Verify dates, citations, and whether the citations actually support the claims.
 
+### Pattern E — SPX ultra-short-horizon trading research
+
+Use when the user asks for SPX ultra-short-horizon trading research, especially the trigger phrases `download ai analysis pack`, `llm ultra short spx analysis`, `second reverse way analysis`, `reverse way analysis`, `two-way SPX analysis`, or `two direction analysis`. Read [SPX two-method cross-check](references/spx-two-method-cross-check.md) and follow it exactly.
+
+The two methods are deliberately different:
+
+1. **First method — pack-forward:** download the AI Analysis Pack, analyze the pack directly, and gather AlphaAI/Parallel/web evidence concurrently.
+2. **Second method — reverse LLM ultra-short SPX analysis:** first build the trading read from public web/MCP evidence only, with no pack ZIP and no canned pack analysis; then cross-check that independent read against live Theta board endpoints directly.
+
+For `two-way SPX analysis`, run both methods and report the agreement/conflict matrix before the final blended call. Ultra-short trading overrides cost discipline: fire concurrent calls freely and prioritize speed. Still commit to probabilities, invalidation, confidence, and risk discipline; never use symmetric both-sides hedging as insurance.
+
 ### Gemini-style analytical scaffold for contested knowledge questions
 
 Use this scaffold when the user asks about a contested academic, historical, theological, psychological, or public question and expects more than a shallow summary. It is inferred from strong deep-research reports: it does not copy any model's hidden reasoning, but reproduces the visible analytical structure. The scaffold structures the **reasoning**; the delivered report still follows the prose-first formal essay style of section 8 — scaffold steps become developed paragraphs, not bullet fragments.
