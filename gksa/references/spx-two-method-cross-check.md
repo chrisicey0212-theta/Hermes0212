@@ -36,9 +36,10 @@ Trigger: the user asks for **llm ultra short spx analysis**, **second reverse wa
    - AlphaAI calendar, macro, actionable news, and index/ETF ticker searches when available;
    - host-native search or public quote endpoints for fresh index reaction and scheduled-data prints.
 3. Use daily-scope news for context, but make the trading decision for the next 30 minutes. For ultra-short horizons, immediate public market reaction to a fresh print is often stronger evidence than the headline itself.
-4. Commit to an initial direction with Bearish / Sideways / Bullish probabilities, confidence, invalidation, and a risk-discipline reminder. Never use symmetric both-sides language as insurance.
-5. After the independent web/LLM read exists, cross-check it against live Theta board endpoints directly — not through the pack ZIP. Useful endpoints include `board-health`, `market_exposure`, `session_fep`, `trap_warning`, `trend_strength`, `volatility_meter`, `price_momentum`, `metric_strip`, `cross_exec`, `raw_mechanics`, `dex_vex`, `session_flow`, and `strategy_engine`.
-6. State clearly whether the board confirms, contradicts, or only partially validates the web-first call. Preserve the distinction between the initial independent read and the refined endpoint-cross-checked read.
+4. Read web/Parallel financial-news returns as **patterns**, not literal commands. The model does not need perfect domain-language comprehension to use them; extract the repeatable pattern: headline surprise versus expectation, directional wording, whether the print is growth/inflation/Fed/earnings/geopolitical, immediate index reaction, Treasury-yield reaction, sector/megacap leadership, and whether the reaction is accepted or rejected. A bullish-sounding headline with a rejected rally is bearish evidence; a bearish-sounding headline with a violent upside reversal can be bullish evidence.
+5. Commit to an initial direction with Bearish / Sideways / Bullish probabilities, confidence, invalidation, and a risk-discipline reminder. Never use symmetric both-sides language as insurance.
+6. After the independent web/LLM read exists, cross-check it against live Theta board endpoints directly — not through the pack ZIP. Useful endpoints include `board-health`, `market_exposure`, `session_fep`, `trap_warning`, `trend_strength`, `volatility_meter`, `price_momentum`, `metric_strip`, `cross_exec`, `raw_mechanics`, `dex_vex`, `session_flow`, and `strategy_engine`.
+7. State clearly whether the board confirms, contradicts, or only partially validates the web-first call. Preserve the distinction between the initial independent read and the refined endpoint-cross-checked read.
 
 ## Two-way cross-check output
 
