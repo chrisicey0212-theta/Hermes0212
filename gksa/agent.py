@@ -217,21 +217,17 @@ ENGLISH_LIMITATION = "No sources could be read, so no factual conclusions can be
 
 
 def _evidence_limitation(language: str) -> str:
+    # Presentation languages are exactly English and Traditional Chinese: any
+    # Chinese selector (including zh-CN) maps to Traditional, never Simplified,
+    # and unsupported languages fall back to English.
     locale = language.strip().casefold().replace("_", "-")
-    if locale in {"traditional chinese", "繁體中文"} or locale.startswith(
-        ("zh-hant", "zh-hk", "zh-tw", "zh-mo")
+    if (
+        locale in {"traditional chinese", "simplified chinese", "chinese", "繁體中文", "中文", "简体中文", "漢語", "汉语"}
+        or locale == "zh"
+        or locale.startswith("zh-")
     ):
         return "無法讀取任何來源，因此不能提供事實結論。"
-    if locale in {"chinese", "simplified chinese", "中文", "简体中文"} or (
-        locale == "zh" or locale.startswith("zh-")
-    ):
-        return "无法读取任何来源，因此不能提供事实结论。"
     return ENGLISH_LIMITATION
-
-
-def _english_language(language: str) -> bool:
-    locale = language.strip().casefold().replace("_", "-")
-    return locale == "english" or locale == "en" or locale.startswith("en-")
 
 
 def _contains_url(value) -> bool:
@@ -251,32 +247,6 @@ class ResearchAgent:
     def __init__(self, llm, parallel: ParallelClient):
         self.llm = llm
         self.parallel = parallel
-
-    def _localized_evidence_limitation(self, language: str) -> str:
-        notice = _evidence_limitation(language)
-        if notice != ENGLISH_LIMITATION or _english_language(language):
-            return notice
-        messages = [
-            _message("system", "Translate one fixed evidence-limitation notice into the target language. "
-                     "Return only one JSON object like {\"notice\":\"translation\"}. Do not add facts, "
-                     "explanations, links, citations, or Markdown."),
-            _message("user", _json({"target_language": language, "text": ENGLISH_LIMITATION})),
-        ]
-        try:
-            raw = re.sub(r"^\s*```(?:json)?\s*|\s*```\s*$", "", _content(self.llm.complete(messages)))
-            data = json.loads(raw)
-            translated = data.get("notice") if isinstance(data, dict) else None
-            if (
-                isinstance(translated, str) and translated.strip()
-                and len(translated.strip()) <= 240
-                and _valid_unicode(translated.strip())
-                and not CITATIONS.search(translated)
-                and not OTHER_LINKS.search(translated)
-            ):
-                return translated.strip()
-        except (AgentError, LLMError, ValueError):
-            pass
-        return notice
 
     def run(
         self, question: str, *, language: str | None = None, depth: str | None = None,
@@ -438,7 +408,7 @@ class ResearchAgent:
                 messages.append(_message("user", "Tool budget exhausted. Write the audited final report "
                                          "now and state any gaps in fetched evidence."))
         return ResearchResult(
-            report=self._localized_evidence_limitation(language or plan["contract"]["language"])
+            report=_evidence_limitation(language or plan["contract"]["language"])
         )
 
     def _validate(self, name: str, raw: str, enabled: list[dict]) -> dict:

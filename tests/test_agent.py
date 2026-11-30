@@ -193,34 +193,29 @@ class AgentTest(unittest.TestCase):
         result = agent.run("When was the charter signed?", language="en")
         self.assertEqual(result.report, "No sources could be read, so no factual conclusions can be provided.")
 
-    def test_no_evidence_notice_is_translated_to_selected_language(self):
+    def test_no_evidence_notice_falls_back_to_english_for_unsupported_language(self):
         agent = self.setup_agent([
             assistant(json.dumps(PLAN)),
             tool_call("web_fetch", objective="verify", urls=[SOURCE]),
             assistant("Unsupported factual answer."),
-            assistant('{"notice":"Aucune source n’a pu être lue, aucune conclusion factuelle ne peut être fournie."}'),
-        ], lambda _: httpx.Response(200, json={
-            "results": [], "errors": [{"url": SOURCE, "error_type": "fetch_error"}],
-        }))
-        result = agent.run("When did the charter enter into force?", language="fr")
-        self.assertEqual(
-            result.report,
-            "Aucune source n’a pu être lue, aucune conclusion factuelle ne peut être fournie.",
-        )
-        translation_request = self.llm_requests[-1]
-        self.assertEqual(json.loads(translation_request["messages"][1]["content"])["target_language"], "fr")
-
-    def test_invalid_unicode_translation_falls_back_to_english_notice(self):
-        agent = self.setup_agent([
-            assistant(json.dumps(PLAN)),
-            tool_call("web_fetch", objective="verify", urls=[SOURCE]),
-            assistant("Unsupported factual answer."),
-            assistant(json.dumps({"notice": "Aucune source \ud800"})),
         ], lambda _: httpx.Response(200, json={
             "results": [], "errors": [{"url": SOURCE, "error_type": "fetch_error"}],
         }))
         result = agent.run("When did the charter enter into force?", language="fr")
         self.assertEqual(result.report, "No sources could be read, so no factual conclusions can be provided.")
+
+    def test_no_evidence_notice_is_traditional_chinese_for_any_chinese_selector(self):
+        for selector in ("zh-Hant", "zh-CN", "zh", "simplified chinese"):
+            agent = self.setup_agent([
+                assistant(json.dumps(PLAN)),
+                tool_call("web_fetch", objective="verify", urls=[SOURCE]),
+                assistant("Unsupported factual answer."),
+            ], lambda _: httpx.Response(200, json={
+                "results": [], "errors": [{"url": SOURCE, "error_type": "fetch_error"}],
+            }))
+            result = agent.run("When did the charter enter into force?", language=selector)
+            self.assertEqual(result.report, "無法讀取任何來源，因此不能提供事實結論。", selector)
+            self.assertNotIn("无法", result.report, selector)
 
     def test_sourceless_research_output_does_not_force_an_impossible_fetch(self):
         agent = self.setup_agent([
