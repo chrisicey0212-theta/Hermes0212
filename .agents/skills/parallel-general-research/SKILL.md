@@ -329,7 +329,9 @@ The two methods are deliberately different:
 1. **First method — pack-forward:** download the AI Analysis Pack, analyze the pack directly, and gather AlphaAI/Parallel/web evidence concurrently.
 2. **Second method — reverse LLM ultra-short SPX analysis:** first build the trading read from public web/MCP evidence only, with no pack ZIP and no canned pack analysis; then cross-check that independent read against live Theta board endpoints directly.
 
-For `two-way SPX analysis`, run both methods and report the agreement/conflict matrix before the final blended call. Ultra-short trading overrides cost discipline: fire concurrent calls freely and prioritize speed. Still commit to probabilities, invalidation, confidence, and risk discipline; never use symmetric both-sides hedging as insurance.
+This workflow requires a host agent with live Theta-dashboard production access plus AlphaAI/Parallel or equivalent web retrieval. The standalone Python CLI in this repository does not have Theta pack/board tools; if asked there, say the two-way SPX workflow is unavailable rather than pretending to run it. Use the current Theta production base URL supplied by the operator or Theta-dashboard session and confirm `/health`; do not hard-code a rotating Railway hostname.
+
+For `two-way SPX analysis`, run both methods and report the agreement/conflict matrix before the final blended call. Compare Method 1 against Method 2's initial web-only read; use the endpoint-refined reverse read only as a separate validation step, never as the independent input. Ultra-short trading overrides cost discipline: fire concurrent calls freely and prioritize speed. Still commit to probabilities, invalidation, confidence, and risk discipline; never use symmetric both-sides hedging as insurance.
 
 ### Gemini-style analytical scaffold for contested knowledge questions
 

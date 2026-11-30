@@ -8,11 +8,17 @@ Use this reference when the user asks for SPX ultra-short-horizon trading resear
 
 This is an orchestration pattern for trading research. Detailed options-trading mechanics remain in the owner's Theta-dashboard repository; this file defines how the research agent sequences evidence and compares the two answers.
 
+## Execution prerequisite
+
+The two-way workflow requires a host agent with access to the live Theta-dashboard production board plus AlphaAI/Parallel or equivalent web retrieval. The standalone Python CLI in this repository does not have Theta pack/board tools; when asked inside that CLI, it must state that the two-way SPX workflow is unavailable instead of pretending to run it.
+
+Use the current Theta production base URL supplied by the Theta-dashboard session or operator. As of 2026-11-30 the example base was `https://web-production-fea31b.up.railway.app`, but Railway hostnames can rotate: confirm `GET /health` before use and do not treat that literal host as permanent. The pack endpoints are `/data/download-ai-analysis-pack` and `/data/api/analysis-pack-status`; direct board endpoints are under `/data/...` and `/api/v11/chart/...` as named below.
+
 ## Method 1 — pack-forward analysis
 
 Trigger: the user asks to **download AI analysis pack**, use the pack, or run the normal SPX 30-minute pack read.
 
-1. Download the live AI Analysis Pack from the Theta-dashboard production endpoint.
+1. Download the live AI Analysis Pack from the confirmed Theta-dashboard production base URL.
 2. Analyze the pack's option data directly; do not merely repeat its canned narrative.
 3. At the same time, gather web/MCP evidence: AlphaAI for the scored event wire and calendar, Parallel for broad narrative and an independent typed direction call, plus host-native search for fresh public quotes or targeted verification.
 4. Synthesize the pack-first answer with explicit Bearish / Sideways / Bullish probabilities, confidence, invalidation, and risk discipline.
@@ -37,9 +43,10 @@ Trigger: the user asks for **llm ultra short spx analysis**, **second reverse wa
 When the user asks for both methods or a two-way cross-check, report in this order:
 
 1. **Method 1 pack-forward read** — probabilities, path, confidence, invalidation.
-2. **Method 2 reverse LLM read** — probabilities, path, confidence, invalidation.
-3. **Agreement / conflict matrix** — direction, magnitude, timing, flow quality, volatility, and key levels.
-4. **Final blended call** — committed probabilities summing to 100, the reason the blend moved toward one method, and one invalidation print.
-5. **Risk discipline** — position sizing and overtrading warning.
+2. **Method 2 reverse LLM read, web-only initial version** — probabilities, path, confidence, invalidation, formed before any board endpoint is read.
+3. **Method 2 endpoint cross-check** — whether direct board endpoints confirm, contradict, or only partially validate that initial reverse read.
+4. **Agreement / conflict matrix** — compare Method 1 with the **web-only initial Method 2**, not the endpoint-refined version; cover direction, magnitude, timing, flow quality, volatility, and key levels.
+5. **Final blended call** — committed probabilities summing to 100, the reason the blend moved toward one method, and one invalidation print.
+6. **Risk discipline** — position sizing and overtrading warning.
 
-Do not treat agreement as proof. Agreement raises confidence only when the inputs are meaningfully independent: pack/backend option data in Method 1 versus public web/MCP evidence first in Method 2. If Method 2 uses board endpoints before forming its initial answer, it is no longer reverse-independent; say so.
+Do not treat agreement as proof. Agreement raises confidence only when the inputs are meaningfully independent: pack/backend option data in Method 1 versus public web/MCP evidence first in Method 2. If Method 2 uses board endpoints before forming its initial answer, it is no longer reverse-independent; say so. Never use the endpoint-refined reverse call in the independence matrix, because that would make the cross-check circular.

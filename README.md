@@ -1,4 +1,4 @@
-# General Knowledge Search Agent
+# LLM Agent
 
 A runnable Python research agent and a portable skill for general knowledge research. The Python CLI uses the Parallel REST API for web evidence and an OpenAI-compatible model for planning, source assessment, and synthesis.
 

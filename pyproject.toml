@@ -3,7 +3,7 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "general-knowledge-search-agent"
+name = "llm-agent"
 version = "0.1.0"
 description = "A general knowledge research agent with Parallel web evidence"
 readme = "README.md"
