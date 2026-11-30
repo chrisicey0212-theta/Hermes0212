@@ -322,7 +322,9 @@ Use when the user explicitly requests deep research or a comprehensive report.
 
 ### Pattern E — SPX ultra-short-horizon trading research
 
-Use when the user asks for SPX ultra-short-horizon trading research, especially the trigger phrases `download ai analysis pack`, `llm ultra short spx analysis`, `second reverse way analysis`, `reverse way analysis`, `two-way SPX analysis`, or `two direction analysis`. Read [SPX two-method cross-check](references/spx-two-method-cross-check.md) and follow it exactly.
+Use only when the user explicitly asks for SPX ultra-short-horizon trading research or uses one of these trigger phrases: `download ai analysis pack`, `llm ultra short spx analysis`, `second reverse way analysis`, `reverse way analysis`, `two-way SPX analysis`, or `two direction analysis`. Do **not** activate this pattern for ordinary website search, generic market research, or a general LLM question merely because SPX is mentioned. Read [SPX two-method cross-check](references/spx-two-method-cross-check.md) and follow it exactly.
+
+When this pattern is activated, state immediately which method is being run and whether the required live Theta backend access is available. If the host cannot access the pack or board endpoints, say so before doing web research; do not spend time producing a partial imitation or hallucinating backend evidence.
 
 The two methods are deliberately different:
 

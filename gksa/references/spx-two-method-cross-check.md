@@ -1,10 +1,12 @@
 # SPX ultra-short-horizon two-method cross-check
 
-Use this reference when the user asks for SPX ultra-short-horizon trading research, especially with the trigger phrases:
+Use this reference only when the user explicitly asks for SPX ultra-short-horizon trading research or uses one of the trigger phrases below. Do **not** activate it for ordinary website search, generic market research, or a general LLM question merely because SPX is mentioned.
 
 - `download ai analysis pack` — the **first method**, pack-forward analysis.
 - `llm ultra short spx analysis`, `second reverse way analysis`, or `reverse way analysis` — the **second method**, reverse LLM analysis.
 - `two-way SPX analysis` or `two direction analysis` — run both methods and cross-check them.
+
+When activated, state immediately which method is being run and whether live Theta backend access is available. If pack or board access is unavailable, say so before doing web research; do not produce a partial imitation or hallucinate backend evidence.
 
 This is an orchestration pattern for trading research. Detailed options-trading mechanics remain in the owner's Theta-dashboard repository; this file defines how the research agent sequences evidence and compares the two answers.
 
