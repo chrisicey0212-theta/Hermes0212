@@ -1,4 +1,4 @@
-# General Knowledge Search Agent
+# LLM Agent
 
 A runnable Python research agent and a portable skill for general knowledge research. The Python CLI uses the Parallel REST API for web evidence and an OpenAI-compatible model for planning, source assessment, and synthesis.
 
@@ -7,6 +7,7 @@ The repository is designed for agents that need stronger web search, source eval
 ## Contents
 
 - [`.agents/skills/parallel-general-research/SKILL.md`](.agents/skills/parallel-general-research/SKILL.md) — the main reusable skill.
+- [`.agents/skills/parallel-general-research/references/spx-two-method-cross-check.md`](.agents/skills/parallel-general-research/references/spx-two-method-cross-check.md) — SPX ultra-short-horizon two-method workflow: `download ai analysis pack` for pack-forward analysis, and `llm ultra short spx analysis` / `second reverse way analysis` / `reverse way analysis` for the reverse web-first method cross-checked directly against board endpoints.
 - [`AGENTS.md`](AGENTS.md) — repo-level operating instructions for agents using this repository.
 
 ## What the agent does
