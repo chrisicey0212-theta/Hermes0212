@@ -4,7 +4,7 @@ Use this reference only when the user explicitly asks for SPX ultra-short-horizo
 
 - `download ai analysis pack` — the **first method**, pack-forward analysis.
 - `llm ultra short spx analysis`, `second reverse way analysis`, or `reverse way analysis` — the **second method**, reverse LLM analysis.
-- `two-way SPX analysis` or `two direction analysis` — run both methods and cross-check them.
+- `two-way SPX analysis`, or `two direction analysis` in an SPX-specific request — run both methods and cross-check them.
 
 When activated, state immediately which method is being run and whether live Theta backend access is available. If pack or board access is unavailable, say so before doing web research; do not produce a partial imitation or hallucinate backend evidence.
 
@@ -14,7 +14,7 @@ This is an orchestration pattern for trading research. Detailed options-trading 
 
 The two-way workflow requires a host agent with access to the live Theta-dashboard production board plus AlphaAI/Parallel or equivalent web retrieval. The standalone Python CLI in this repository does not have Theta pack/board tools; when asked inside that CLI, it must state that the two-way SPX workflow is unavailable instead of pretending to run it.
 
-Use the current Theta production base URL supplied by the Theta-dashboard session or operator. As of 2026-11-30 the example base was `https://web-production-fea31b.up.railway.app`, but Railway hostnames can rotate: confirm `GET /health` before use and do not treat that literal host as permanent. The pack endpoints are `/data/download-ai-analysis-pack` and `/data/api/analysis-pack-status`; direct board endpoints are under `/data/...` and `/api/v11/chart/...` as named below.
+Use the current Theta production base URL supplied by the Theta-dashboard session or operator. As of 2026-11-30 the example base was `https://web-production-fea31b.up.railway.app`, but Railway hostnames can rotate: confirm `GET /health` before use and do not treat that literal host as permanent. For Method 2 preflight, use status-only probes that discard response bodies: `GET /health`, `GET /api/v11/chart-ids/defaults`, one representative `/data/board-health` probe, and one representative `/api/v11/chart/<market_exposure-id>?tier=tip&warm=0` probe after URL-encoding the id. The `chart-ids/defaults` response may be inspected only to extract the `market_exposure` chart id needed for that probe; discard every other field. Treat HTTP 200 as route availability, 401/403 as unavailable authorization, and 404 as the wrong host or path; do not inspect or retain market payload values before the independent web-first call. The pack endpoints are `/data/download-ai-analysis-pack` and `/data/api/analysis-pack-status`; direct board endpoints are under `/data/...` and `/api/v11/chart/...` as named below.
 
 ## Method 1 — pack-forward analysis
 
@@ -33,7 +33,7 @@ Trigger: the user asks for **llm ultra short spx analysis**, **second reverse wa
 2. Fire concurrent retrieval because ultra-short latency matters:
    - Parallel `web_decisions` for the independent next-30-minute direction vote;
    - Parallel `web_research` or `web_search` for the daily macro/news narrative;
-   - AlphaAI calendar, macro, actionable news, and index/ETF ticker searches; because ultra-short trading suspends token-cost discipline, use AlphaAI aggressively rather than sparingly — including SPY, QQQ, and Mag7 financial-data/news checks when they affect index leadership;
+   - AlphaAI calendar, macro, actionable news, and index/ETF ticker searches; because ultra-short trading suspends token-cost discipline, use AlphaAI aggressively rather than sparingly — including SPY, QQQ, and Mag7 financial-data/news checks when they affect index leadership. If AlphaAI is unavailable, substitute Parallel or host-native retrieval for the same checks and state the substitution. If Parallel is unavailable, use AlphaAI plus host-native search — or host-native search alone when AlphaAI is also unavailable — to construct the independent vote and macro narrative from multiple targeted queries, label that vote as host-native rather than Parallel, and lower confidence when cross-source breadth is thinner; if the host lacks AlphaAI, Parallel, and capable native search, declare the method unavailable rather than silently omitting evidence;
    - host-native search or public quote endpoints for fresh index reaction and scheduled-data prints.
 3. Use daily-scope news for context, but make the trading decision for the next 30 minutes. For ultra-short horizons, immediate public market reaction to a fresh print is often stronger evidence than the headline itself.
 4. Read web/Parallel/AlphaAI financial-news returns as **patterns**, not literal commands, and do not read every article end-to-end. Treat each return like coded input: extract the repeatable pattern only — headline surprise versus expectation, directional wording, whether the print is growth/inflation/Fed/earnings/geopolitical, immediate index reaction, Treasury-yield reaction, sector/megacap leadership, and whether the reaction is accepted or rejected. A bullish-sounding headline with a rejected rally is bearish evidence; a bearish-sounding headline with a violent upside reversal can be bullish evidence.

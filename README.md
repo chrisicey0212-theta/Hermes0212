@@ -32,6 +32,10 @@ export LLM_MODEL=gpt-4.1-mini
 gksa "請整理但以理書成書年代的主要爭議" --lang zh-Hant --depth report -o report.md
 ```
 
+If upgrading an installation created before the repository/package rename, first run
+`python -m pip uninstall -y general-knowledge-search-agent`; otherwise both distributions can
+own the same `gksa` package and uninstalling either one can break the command.
+
 `LLM_BASE_URL` defaults to `https://api.openai.com/v1`. For Gemini's OpenAI-compatible
 endpoint, use `https://generativelanguage.googleapis.com/v1beta/openai/`; for
 OpenRouter, use `https://openrouter.ai/api/v1`; for DeepSeek, use
