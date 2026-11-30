@@ -221,10 +221,13 @@ def _evidence_limitation(language: str) -> str:
     # Chinese selector (including zh-CN) maps to Traditional, never Simplified,
     # and unsupported languages fall back to English.
     locale = language.strip().casefold().replace("_", "-")
+    chinese_words = (
+        "chinese", "cantonese", "mandarin",
+        "中文", "漢語", "汉语", "繁體", "繁体", "正體", "正体", "國語", "国语", "華語", "华语",
+    )
     if (
-        locale in {"traditional chinese", "simplified chinese", "chinese", "繁體中文", "中文", "简体中文", "漢語", "汉语"}
-        or locale == "zh"
-        or locale.startswith("zh-")
+        locale.startswith(("zh", "cmn", "yue"))
+        or any(word in locale for word in chinese_words)
     ):
         return "無法讀取任何來源，因此不能提供事實結論。"
     return ENGLISH_LIMITATION

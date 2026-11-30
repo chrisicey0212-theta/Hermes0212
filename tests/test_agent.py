@@ -205,7 +205,7 @@ class AgentTest(unittest.TestCase):
         self.assertEqual(result.report, "No sources could be read, so no factual conclusions can be provided.")
 
     def test_no_evidence_notice_is_traditional_chinese_for_any_chinese_selector(self):
-        for selector in ("zh-Hant", "zh-CN", "zh", "simplified chinese"):
+        for selector in ("zh-Hant", "zh-CN", "zh", "simplified chinese", "正體中文", "cmn-Hant", "cantonese"):
             agent = self.setup_agent([
                 assistant(json.dumps(PLAN)),
                 tool_call("web_fetch", objective="verify", urls=[SOURCE]),
