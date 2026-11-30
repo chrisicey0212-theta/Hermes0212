@@ -301,6 +301,11 @@ For agents that support the `.agents/skills` convention, copy or reference the w
 
 For other agent hosts, copy the whole folder when the host supports file access. If the host accepts only one instruction file, do not import `SKILL.md` alone: merge the relevant `references/*.md` contents into that copy or adapt the links to accessible URLs/files first.
 
+Two references matter most when adopting this pipeline under a different AI:
+
+- [`references/user-taste-profile.md`](.agents/skills/parallel-general-research/references/user-taste-profile.md) — the personalization layer: output language rules, formal prose-essay style, interpretive depth, Cantonese homophone input correction, and evidence taste. It exists so that any agent using this repository reproduces the owner's thinking logic and language taste rather than generic assistant output.
+- [`references/retrieval-routing.md`](.agents/skills/parallel-general-research/references/retrieval-routing.md) — when to use a host-native search engine, when to pay for Parallel, and the three-layer fusion pattern (free orientation → paid deep investigation → free verification), with Parallel's documented strengths and benchmarks.
+
 ## Kilo setup
 
 The repository root holds a project config, `kilo.json`, so Kilo sessions started in

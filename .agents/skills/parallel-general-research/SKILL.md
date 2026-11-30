@@ -22,6 +22,8 @@ Parallel is the **web evidence engine**. The host agent remains responsible for:
 
 Do not blindly paste Parallel's synthesized answer. Treat it as a research subagent output: verify important claims, inspect the citations, and reconcile conflicts before writing the final report.
 
+Read [user taste profile](references/user-taste-profile.md) before producing user-facing output: it is the portable personalization layer for this pipeline — language rules, prose-essay style, interpretive depth, Cantonese homophone input correction, and evidence taste — written so that any agent using this repository reproduces the owner's thinking logic rather than generic assistant output.
+
 ## 1. Understand the purpose first
 
 Before searching, silently establish the research contract:
@@ -71,6 +73,8 @@ Some hosts have a capable built-in web search and page reader (for example Devin
 - **Parallel:** multi-hop synthesis (`web_research`), contested questions needing broad systematic coverage, deep dives, and any retrieval where the host engine returns thin or no results.
 
 Treat the host engine as the first try for cheap retrieval and Parallel as the research engine for synthesis and coverage. If the host engine is weak or absent, fall back to the Parallel-only selection below. The standalone Python runtime has no host engine and always uses Parallel directly.
+
+Read [retrieval routing](references/retrieval-routing.md) when planning a non-trivial task: it documents what Parallel is actually good at, the decision matrix per situation, and the three-layer fusion pattern (free orientation → paid deep investigation → free verification) that should govern escalation.
 
 ### Endpoint selection guide
 
@@ -222,6 +226,7 @@ Simplified Chinese when useful:
 - If the topic concerns a country or tradition, search that country/tradition's primary language in addition to English.
 - Do not add further search languages beyond English plus the user/topic languages — in particular do not search German or other additional languages unless the user explicitly asks, or the topic's primary evidence is inherently in that language. Extra language breadth costs latency; cite the English-language scholarship of those traditions instead.
 - Do not silently narrow the evidence base to English-language sources.
+- The language restriction applies to **presentation only, never to sources**: evidence may be drawn and quoted from any language, including Simplified Chinese, French, German, or Japanese; only the written deliverable is confined to English or explicitly requested Traditional Chinese. The search-breadth cost rule above governs how many languages to *proactively* search, not which languages may serve as evidence.
 
 ### Traditional Chinese style
 
