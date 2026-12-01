@@ -41,6 +41,8 @@ class ChatClient:
         self._url = base_url.rstrip("/") + "/chat/completions"
         self._model = model
         self._http = http
+        self.input_tokens = 0
+        self.output_tokens = 0
 
     def complete(self, messages: list[dict], tools: list[dict] | None = None) -> dict:
         request = {"model": self._model, "messages": messages}
@@ -52,7 +54,15 @@ class ChatClient:
                 json=_utf8_clean(request), timeout=180,
             )
             response.raise_for_status()
-            message = response.json()["choices"][0]["message"]
+            payload = response.json()
+            message = payload["choices"][0]["message"]
+            usage = payload.get("usage")
+            if isinstance(usage, dict):
+                try:
+                    self.input_tokens += int(usage.get("prompt_tokens") or 0)
+                    self.output_tokens += int(usage.get("completion_tokens") or 0)
+                except (TypeError, ValueError):
+                    pass
         except httpx.HTTPStatusError as exc:
             raise LLMError(f"LLM provider returned HTTP {exc.response.status_code}.") from None
         except httpx.RequestError:

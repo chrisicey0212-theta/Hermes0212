@@ -42,6 +42,7 @@ def main(argv: list[str] | None = None) -> int:
 
     with httpx.Client() as http:
         parallel = ParallelClient(parallel_key, http)
+        llm = None
         try:
             llm = ChatClient(llm_key, args.llm_base_url, args.llm_model, http)
             result = ResearchAgent(llm, parallel).run(
@@ -60,4 +61,6 @@ def main(argv: list[str] | None = None) -> int:
             return 1
         finally:
             print(parallel.costs.summary(), file=sys.stderr)
+            if llm is not None:
+                print(f"model tokens: {llm.input_tokens:,} in / {llm.output_tokens:,} out", file=sys.stderr)
     return 0
