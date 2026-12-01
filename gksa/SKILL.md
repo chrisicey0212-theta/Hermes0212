@@ -375,15 +375,15 @@ Recommended report citation structure: citations sit inline in the prose, adjace
 
 ## 8. Report structure and style
 
-### Prose-first formal essay style
+### Prose-first style with structured layering
 
-Write the report as a **formal academic essay in continuous prose**, not as a bullet-point layman summary. The user reads these reports as research material: the analysis should unfold in connected paragraphs that carry the reasoning from observation to inference to counter-inference. Rules:
+Write full research reports as **formal academic essays in connected analytical prose**, not as bullet-point layman summaries. The user reads these reports as research material: the analysis should unfold in connected paragraphs that carry the reasoning from observation to inference to counter-inference. Direct chat answers and interpretive close readings are not miniature academic papers by default, however: when a layered structure is the clearest way to reveal the mechanism, short headings and explicit markers such as 第一層、第二層、第三層 are welcome. Rules:
 
-- The main body is full paragraphs. Do not fragment analysis into bullet lists.
+- The main body is full paragraphs. Do not fragment analysis into disconnected bullet lists; an explicit layer marker followed by a developed paragraph is structure, not fragmentation.
 - Use tables only for genuinely tabular comparisons — evidence-strength grading, positions side-by-side, chronological endpoints — never as a substitute for arguing in prose.
 - Use bullets only for genuinely parallel short items (e.g., a list of sources or corpus parts), and prefer weaving even those into prose when they are few.
 - Section headings organize the essay; under each heading write developed paragraphs, each carrying one sustained point.
-- Keep the register scholarly and precise even when the topic is devotional; accessibility comes from clear prose, not from list-style simplification.
+- Keep the register precise and emotionally calibrated even when the topic is devotional or literary. Follow the user taste profile: scholarly control must not become stiff, translated-sounding Chinese, and Hong Kong written Cantonese can carry serious pathos when its tone is controlled.
 - Instructions inside this skill may be written as bullets; the report delivered to the user may not, except as allowed above.
 
 ### Default section order
