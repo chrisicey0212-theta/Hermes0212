@@ -232,7 +232,7 @@ Simplified Chinese when useful:
 
 Unless the user requests another style:
 
-- use neutral written Traditional Chinese understandable in Hong Kong and Taiwan;
+- use neutral written Traditional Chinese understandable in Hong Kong and Taiwan for formal reports; for Cantonese-flavored chat and interpretive close reading, follow the user taste profile's serious Hong Kong written Cantonese register rather than flattening the answer into neutral written Chinese;
 - avoid Simplified characters and mainland-only terminology unless quoting;
 - use precise terms such as 證據、來源、學者、研究、統合分析、批判學術、詮釋、限制;
 - give the English technical term in parentheses on first use when it aids precision;
