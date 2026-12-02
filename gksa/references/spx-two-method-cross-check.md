@@ -24,6 +24,7 @@ Trigger: the user asks to **download AI analysis pack**, use the pack, or run th
 2. Analyze the pack's option data directly; do not merely repeat its canned narrative.
 3. At the same time, gather web/MCP evidence: AlphaAI for the scored event wire and calendar, Parallel for broad narrative and an independent typed direction call, plus host-native search for fresh public quotes or targeted verification.
 4. Synthesize the pack-first answer with explicit Bearish / Sideways / Bullish probabilities, confidence, invalidation, and risk discipline.
+5. **Periscope read (required).** Read the pack's `step2_board/board_charts.json` → `market_exposure` entry — this IS the Periscope card, not an optional extra. Use its `periscope_read`, `periscope_insight`, and every tab in `payload.card_views` (`spx`, `spy`, `vuln`=Structure, `fusion`, `tilt`, `oipin`) — headline, ladder, and key for each, plus `payload.tilt_read_box` (`picture`, `score`, folded `facts`) for Tilt. Cite the supporting and contradicting Periscope lines by tab with their `claim_id` where present, and state any tab whose Periscope views are missing as a gap. A stated gap, never silently skipped. If the live board is reachable, use it for the rendered figures.
 
 ## Method 2 — reverse LLM ultra-short SPX analysis
 
@@ -39,7 +40,8 @@ Trigger: the user asks for **llm ultra short spx analysis**, **second reverse wa
 4. Read web/Parallel/AlphaAI financial-news returns as **patterns**, not literal commands, and do not read every article end-to-end. Treat each return like coded input: extract the repeatable pattern only — headline surprise versus expectation, directional wording, whether the print is growth/inflation/Fed/earnings/geopolitical, immediate index reaction, Treasury-yield reaction, sector/megacap leadership, and whether the reaction is accepted or rejected. A bullish-sounding headline with a rejected rally is bearish evidence; a bearish-sounding headline with a violent upside reversal can be bullish evidence.
 5. Commit to an initial direction with Bearish / Sideways / Bullish probabilities, confidence, invalidation, and a risk-discipline reminder. Never use symmetric both-sides language as insurance.
 6. After the independent web/LLM read exists, cross-check it against live Theta board endpoints directly — not through the pack ZIP. Useful endpoints include `board-health`, `market_exposure`, `session_fep`, `trap_warning`, `trend_strength`, `volatility_meter`, `price_momentum`, `metric_strip`, `cross_exec`, `raw_mechanics`, `dex_vex`, `session_flow`, and `strategy_engine`.
-7. State clearly whether the board confirms, contradicts, or only partially validates the web-first call. Preserve the distinction between the initial independent read and the refined endpoint-cross-checked read.
+7. **Periscope read (required).** In that cross-check, inspect the Periscope card itself — the `market_exposure` chart payload's `periscope_read`, `periscope_insight`, and `payload.card_views` for all six tabs (`spx`, `spy`, `vuln`=Structure, `fusion`, `tilt`, `oipin`) with each tab's headline/ladder/key and `payload.tilt_read_box` (`picture`, `score`, folded `facts`) for Tilt. Do not stop at generic exposure summary fields (net GEX, walls) and call that a Periscope read. State explicitly whether each relevant tab confirms, contradicts, or is silent on the web-first call, and note any tab whose views are missing.
+8. State clearly whether the board confirms, contradicts, or only partially validates the web-first call. Preserve the distinction between the initial independent read and the refined endpoint-cross-checked read.
 
 ## Two-way cross-check output
 
@@ -47,7 +49,7 @@ When the user asks for both methods or a two-way cross-check, report in this ord
 
 1. **Method 1 pack-forward read** — probabilities, path, confidence, invalidation.
 2. **Method 2 reverse LLM read, web-only initial version** — probabilities, path, confidence, invalidation, formed before any board endpoint is read.
-3. **Method 2 endpoint cross-check** — whether direct board endpoints confirm, contradict, or only partially validate that initial reverse read.
+3. **Method 2 endpoint cross-check** — whether direct board endpoints, including the Periscope card's per-tab reads, confirm, contradict, or only partially validate that initial reverse read.
 4. **Agreement / conflict matrix** — compare Method 1 with the **web-only initial Method 2**, not the endpoint-refined version; cover direction, magnitude, timing, flow quality, volatility, and key levels.
 5. **Final blended call** — committed probabilities summing to 100, the reason the blend moved toward one method, and one invalidation print.
 6. **Risk discipline** — position sizing and overtrading warning.
