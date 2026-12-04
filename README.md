@@ -53,7 +53,7 @@ Hermes also has a browser Chat tab. To connect a messaging channel, Telegram is 
 ### 3. Deploy to Railway
 
 1. Click the **Deploy on Railway** button above
-2. Set the `ADMIN_PASSWORD` environment variable (or a random one will be generated and printed to deploy logs)
+2. Set the `ADMIN_PASSWORD` environment variable; the server refuses to start without an explicit admin credential
 3. Attach a **volume** mounted at `/data` (persists config across redeploys)
 4. Open your app URL — log in with username `admin` and your password
 
@@ -76,7 +76,7 @@ Message your Telegram bot. If you're a new user, a pairing request will appear i
 |----------|---------|-------------|
 | `PORT` | `8080` | Web server port (set automatically by Railway) |
 | `ADMIN_USERNAME` | `admin` | Login username |
-| `ADMIN_PASSWORD` | *(auto-generated)* | Login password — if unset, a random password is printed to the deploy logs. Changing it redeploys the service, which signs everyone out. |
+| `ADMIN_PASSWORD` | *(required)* | Login password. The server refuses to start if it is unset, so credential material is never generated or printed to deploy logs. Changing it redeploys the service, which signs everyone out. |
 | `HERMES_REF` | *(pinned in Dockerfile)* | Build-time provenance/version check for the vendored Hermes source. It no longer clones upstream; update it together with the source tree and `railway-source.json` — see [Updating Hermes](#updating-hermes). |
 
 All other configuration (LLM provider, model, channels, tools) is managed through the admin dashboard.

@@ -1,5 +1,8 @@
 import json
+import os
 import re
+import subprocess
+import sys
 import unittest
 from pathlib import Path
 
@@ -48,6 +51,32 @@ class ControlledSourceTests(unittest.TestCase):
         self.assertNotIn("blacksmith-", workflow)
         self.assertIn("python -m unittest discover -s railway_tests -v", workflow)
         self.assertIn("docker build --check .", workflow)
+
+    def test_admin_password_is_required_and_never_logged(self):
+        env = os.environ.copy()
+        env.pop("ADMIN_PASSWORD", None)
+        missing = subprocess.run(
+            [sys.executable, "-c", "import server"],
+            cwd=ROOT,
+            env=env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertNotEqual(missing.returncode, 0)
+        self.assertIn("ADMIN_PASSWORD must be set", missing.stderr)
+
+        env["ADMIN_PASSWORD"] = "test-password"
+        configured = subprocess.run(
+            [sys.executable, "-c", "import server"],
+            cwd=ROOT,
+            env=env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(configured.returncode, 0, configured.stderr)
+        self.assertNotIn("test-password", configured.stdout + configured.stderr)
 
 
 if __name__ == "__main__":

@@ -14,7 +14,9 @@ and basic-auth's per-directory protection space forced separate prompts for
 /setup and /. Cookies auto-include on every same-origin request, so both the
 setup UI and the proxied dashboard work with a single login. The cookie signing
 secret is regenerated on every process start, so any ADMIN_PASSWORD change on
-Railway (which triggers a redeploy) invalidates all existing sessions.
+Railway (which triggers a redeploy) invalidates all existing sessions. The admin
+password must be provided explicitly through the ADMIN_PASSWORD service variable;
+it is never generated or written to logs.
 
 First-visit behavior: if no provider+model config exists, GET / redirects to /setup.
 Once configured, / proxies to the Hermes dashboard. A small "← Setup" widget is
@@ -254,10 +256,10 @@ HOP_BY_HOP = {"host", "transfer-encoding"}
 ADMIN_USERNAME = os.environ.get("ADMIN_USERNAME", "admin")
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
 if not ADMIN_PASSWORD:
-    ADMIN_PASSWORD = secrets.token_urlsafe(16)
-    print(f"[server] Admin credentials — username: {ADMIN_USERNAME}  password: {ADMIN_PASSWORD}", flush=True)
-else:
-    print(f"[server] Admin username: {ADMIN_USERNAME}", flush=True)
+    raise RuntimeError(
+        "ADMIN_PASSWORD must be set as a service variable; refusing to start without an explicit admin credential"
+    )
+print(f"[server] Admin username: {ADMIN_USERNAME}", flush=True)
 
 # ── Env var registry ──────────────────────────────────────────────────────────
 # (key, label, category, is_secret)
@@ -1118,8 +1120,8 @@ def build_hermes_env() -> dict[str, str]:
     # Configure hermes' own auth provider, then declare the public URL. The URL
     # engages hermes' auth gate, and the gate SystemExits at startup unless a
     # provider is registered — so it is only ever set alongside credentials that
-    # satisfy it. ADMIN_PASSWORD is always populated (generated when unset), so
-    # in practice this is always on; the guard keeps the ordering explicit.
+    # satisfy it. ADMIN_PASSWORD is required at process start, so in practice
+    # this is always on; the guard keeps the ordering explicit.
     user, password = hermes_dashboard_credentials()
     if user and password:
         env["HERMES_DASHBOARD_BASIC_AUTH_USERNAME"] = user
