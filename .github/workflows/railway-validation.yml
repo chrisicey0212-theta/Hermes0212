@@ -26,3 +26,5 @@ jobs:
         run: ruff check template_helpers/build_hermes_image.py railway_tests/test_controlled_source.py
       - name: Validate Dockerfile
         run: docker build --check .
+      - name: Build Railway image
+        run: docker build -t hermes-railway:ci .

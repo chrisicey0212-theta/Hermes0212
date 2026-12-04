@@ -2431,27 +2431,27 @@ moa:
   presets:
     default:
       reference_models:
-        - provider: openai-codex
-          model: gpt-5.5
+        - provider: custom
+          model: qwen4-max
           enabled: true
-        - provider: openrouter
-          model: deepseek/deepseek-v4-pro
+        - provider: deepseek
+          model: deepseek-flash
           enabled: true
       aggregator:
-        provider: kilocode
-        model: anthropic/claude-opus-5.5
+        provider: custom
+        model: qwen4-max
       degraded_reference_policy: loud
       fanout: user_turn
   reference_models:
-    - provider: openai-codex
-      model: gpt-5.5
+    - provider: custom
+      model: qwen4-max
       enabled: true
-    - provider: openrouter
-      model: deepseek/deepseek-v4-pro
+    - provider: deepseek
+      model: deepseek-flash
       enabled: true
   aggregator:
-    provider: kilocode
-    model: anthropic/claude-opus-5.5
+    provider: custom
+    model: qwen4-max
   degraded_reference_policy: loud
   fanout: user_turn
   enabled: true
@@ -2460,11 +2460,8 @@ custom_providers:
     base_url: https://token-plan.maas.qwencloudapi.com/compatible-mode/v1
     key_env: CUSTOM_PROVIDER_API_KEY
 fallback_providers:
-  - provider: custom
-    model: qwen3.8-flash
-    base_url: https://token-plan.maas.qwencloudapi.com/compatible-mode/v1
-    key_env: CUSTOM_PROVIDER_API_KEY
-    api_mode: codex_responses
+  - provider: deepseek
+    model: deepseek-flash
 web:
   search_backend: keenable
   extract_backend: keenable

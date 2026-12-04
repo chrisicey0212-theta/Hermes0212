@@ -1845,6 +1845,7 @@ async def login_post(request: Request) -> Response:
             _make_auth_token(),
             max_age=COOKIE_MAX_AGE,
             httponly=True,
+            secure=True,
             samesite="lax",
             path="/",
         )
