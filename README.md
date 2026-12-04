@@ -1,358 +1,186 @@
-# LLM Agent
+# Hermes Agent — Controlled Railway Fork
 
-A runnable Python research agent and a portable skill for general knowledge research. The Python CLI uses the Parallel REST API for web evidence and an OpenAI-compatible model for planning, source assessment, and synthesis.
+This repository is Chris's controlled Hermes deployment source. It combines:
 
-The repository is designed for agents that need stronger web search, source evaluation, citation discipline, and bilingual English/Traditional Chinese research behavior.
+- the exact upstream [Hermes Agent](https://github.com/NousResearch/hermes-agent) `v0.23.4` source tree (`8fc0374447313e276f6b9a2764bfc750190c966a`), so MCP, API, model, gateway, dashboard, and plugin code can be amended here;
+- the exact deployed Railway wrapper/template from `praveen-ks-2001/hermes-agent-template` (`99183d46ea9e18aff492037d81f1f541f65a78d6`), amended to build the checked-out source instead of cloning upstream during the image build; and
+- repo-controlled first-boot runtime seeds in `railway-runtime-seeds/`, exported from the live Railway Hermes deployment with secrets, credentials, databases, chat history, OAuth tokens, and local runtime caches excluded.
 
-## Contents
+`railway-source.json` records the upstream provenance. Existing Railway `/data` volumes remain authoritative: seeds are copied only when the corresponding persistent file or directory is absent, so redeploying this repo does not overwrite live configuration, skills, `SOUL.md`, credentials, or conversation history.
 
-- [`.agents/skills/parallel-general-research/SKILL.md`](.agents/skills/parallel-general-research/SKILL.md) — the main reusable skill.
-- [`.agents/skills/parallel-general-research/references/spx-two-method-cross-check.md`](.agents/skills/parallel-general-research/references/spx-two-method-cross-check.md) — SPX ultra-short-horizon two-method workflow: `download ai analysis pack` for pack-forward analysis, and `llm ultra short spx analysis` / `second reverse way analysis` / `reverse way analysis` for the reverse web-first method cross-checked directly against board endpoints.
-- [`AGENTS.md`](AGENTS.md) — repo-level operating instructions for agents using this repository.
+Deploy on [Railway](https://railway.app) with the web-based admin dashboard for configuration, gateway management, and user pairing.
 
-## What the agent does
+> Hermes Agent is an autonomous AI agent by [Nous Research](https://nousresearch.com/) that lives on your server, connects to your messaging channels (Telegram, Discord, Slack, etc.), and gets more capable the longer it runs.
 
-1. Understands the user's purpose before searching.
-2. Decomposes broad questions into answerable subquestions.
-3. Selects the appropriate Parallel tool or API endpoint.
-4. Searches English and Chinese sources when relevant, including Traditional and Simplified Chinese query variants.
-5. Prioritizes primary, academic, official, and high-quality sources.
-6. Cross-checks contested claims and represents competing interpretations fairly.
-7. Writes the final report in the user's selected language with adjacent citations.
-8. Tracks cost and latency by choosing the cheapest suitable research path.
+## Community deployments
 
-## Run the agent
+For Dockhold, see the [community template](https://github.com/dockhold/hermes-agent-starter), maintained separately by the Dockhold team.
 
-Requires Python 3.10+. Install from this repository and set `LLM_API_KEY` and
-`PARALLEL_API_KEY` through your shell or secret manager:
+## Features
 
-```sh
-python -m pip install .
-export LLM_MODEL=gpt-4.1-mini
-gksa "請整理但以理書成書年代的主要爭議" --lang zh-Hant --depth report -o report.md
+- **Admin Dashboard** — dark-themed setup wizard at `/setup` to configure providers, channels, tools, and manage the gateway
+- **Full Hermes Dashboard** — the native Hermes web UI (Chat, Keys, Skills, Kanban, Analytics, Console) is proxied at `/`, behind the same login
+- **One-Page Setup** — provider dropdown, checkbox-based channel/tool toggles — no config files to edit
+- **Gateway Management** — start, stop, restart the Hermes gateway from the browser, with automatic restart if it crashes
+- **Live Status** — gateway state, uptime, model, pending pairing requests, and detected chat-history storage problems
+- **Live Logs** — streaming gateway log viewer
+- **User Pairing** — approve or deny users who message your bot, remove pairing approvals, and see when a separate access rule still grants a user access
+- **Password-Protected** — one cookie-based login guards both the setup wizard and the Hermes dashboard
+- **Reset Config** — one-click reset to start fresh
+- **Backup & Restore** — create a background backup, see its progress after reload, download the prepared zip of Hermes-home data (config, credentials, chat history, skills, and supported provider files), or remove an individual backup after confirmation. The download is available for 6 hours while the container stays up; download it before redeploying. It is not encrypted; a safety snapshot is taken automatically before every restore. External memory services and Hindsight's embedded PostgreSQL data are outside this zip.
+
+## Getting Started
+
+The easiest way to get started:
+
+### 1. Choose an LLM provider
+
+For ChatGPT, deploy first, then select **ChatGPT (OAuth)** in Setup and authorize your account; no OpenAI API key is needed. For an API-key provider, OpenRouter offers free models:
+
+1. Register for free at [OpenRouter](https://openrouter.ai/)
+2. Create an API key from your [OpenRouter dashboard](https://openrouter.ai/keys)
+3. Pick a free model from the [model list sorted by price](https://openrouter.ai/models?order=pricing-low-to-high) (e.g. `google/gemma-3-1b-it:free`, `meta-llama/llama-3.1-8b-instruct:free`)
+
+### 2. Set Up a Telegram Bot (fastest channel)
+
+Hermes also has a browser Chat tab. To connect a messaging channel, Telegram is the quickest to set up:
+
+1. Open Telegram and message [@BotFather](https://t.me/BotFather)
+2. Send `/newbot`, follow the prompts, and copy the **Bot Token**
+3. Send a message to your new bot — it will appear as a pairing request in the admin dashboard
+4. To find your Telegram user ID, message [@userinfobot](https://t.me/userinfobot)
+
+### 3. Deploy to Railway
+
+1. Click the **Deploy on Railway** button above
+2. Set the `ADMIN_PASSWORD` environment variable (or a random one will be generated and printed to deploy logs)
+3. Attach a **volume** mounted at `/data` (persists config across redeploys)
+4. Open your app URL — log in with username `admin` and your password
+
+### 4. Configure in the Admin Dashboard
+
+1. **LLM Provider** — select ChatGPT (OAuth) and connect your account, or choose an API-key provider such as OpenRouter; then choose or enter its model
+2. **Messaging Channel** — check Telegram, paste the Bot Token from BotFather
+3. Click **Save & Start** — the gateway will start and your bot goes live
+
+### 5. Start Chatting
+
+Message your Telegram bot. If you're a new user, a pairing request will appear in the admin dashboard under **Users** — click **Approve**, and you're in.
+
+<!-- TODO: Add Telegram chat screenshot -->
+<!-- ![Telegram Example](docs/telegram-example.png) -->
+
+## Environment Variables
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `PORT` | `8080` | Web server port (set automatically by Railway) |
+| `ADMIN_USERNAME` | `admin` | Login username |
+| `ADMIN_PASSWORD` | *(auto-generated)* | Login password — if unset, a random password is printed to the deploy logs. Changing it redeploys the service, which signs everyone out. |
+| `HERMES_REF` | *(pinned in Dockerfile)* | Build-time provenance/version check for the vendored Hermes source. It no longer clones upstream; update it together with the source tree and `railway-source.json` — see [Updating Hermes](#updating-hermes). |
+
+All other configuration (LLM provider, model, channels, tools) is managed through the admin dashboard.
+
+## Supported Providers
+
+Selectable from the setup wizard's dropdown:
+
+ChatGPT (OAuth), OpenRouter, Anthropic (Claude), Google AI Studio, xAI (API key **or** SuperGrok OAuth), DeepSeek, Qwen Cloud (DashScope), GLM / Z.AI, Kimi, MiniMax (global **and** China), NVIDIA NIM, Fireworks AI, NovitaAI, Atlas Cloud, Arcee AI, Step Plan, GMI Cloud, Hugging Face, OpenCode Zen, OpenCode Go, Kilo Code, Ollama Cloud, Actual Computer, AWS Bedrock, Azure Foundry, **9Router**, **OmniRoute**, and any OpenAI-compatible **Custom Endpoint**.
+
+9Router and OmniRoute are separately deployed routing gateways, not services bundled into this image. Select either one in the setup wizard and enter the gateway's reachable OpenAI-compatible `/v1` URL, its endpoint API key, and a model or combo name. Both can remain configured at the same time; OmniRoute defaults the model field to its `auto` smart-routing alias.
+
+Every other provider Hermes supports can still be configured from the Hermes Dashboard → **Keys** tab — the wizard covers the common ones, not the limit.
+
+> **OpenCode Free:** Hermes v2026.9.21 removed the anonymous `opencode-free` provider because its upstream relay now rejects external anonymous clients. Use OpenCode Zen or OpenCode Go with the corresponding API key instead.
+
+## ChatGPT OAuth
+
+Select **ChatGPT (OAuth)** in `/setup`, click **Connect ChatGPT**, open the verification link and enter the one-time code. Return to Setup, choose a model from Hermes' list and click **Confirm model**. The ready message confirms your selection is saved; **Save & Start** then applies your other settings and starts Hermes. If device login is disabled, enable it in your ChatGPT security settings or ask your workspace administrator. Model access and usage limits depend on your account.
+
+Hermes owns token storage and refresh under `/data/.hermes/auth.json`. Keep the persistent `/data` volume attached across redeploys. Tokens are included in unencrypted backups, so store backups securely. Do not copy the same authorization into concurrently running deployments: refresh tokens rotate. This connection does not import conversations from ChatGPT.
+
+Setup manages the default profile. For named profiles and advanced credential pools, use **Hermes Dashboard → Keys**. **Disconnect** removes all saved Codex authorizations in the default profile, including its pool; named profiles borrowing that login must reconnect. Hermes briefly stops to clear in-memory credentials. If ChatGPT is the default provider, the gateway stays stopped until you reconnect or choose another provider. Chats, files, other API keys and independent named-profile credentials are kept.
+
+Models selected in the native dashboard are preserved across gateway restarts and unrelated setup saves. If Setup reports that settings changed, reload the page before saving to avoid replacing newer configuration.
+
+## Supported Channels
+
+Telegram, Discord, Slack, WhatsApp, Email, Mattermost, Matrix
+
+## Supported Tool Integrations
+
+Parallel (search), Firecrawl (scraping), Keenable (search), Tavily (search), Perplexity (search), FAL (image gen), Browserbase and Browser Use (cloud browsers — web browsing is off until one is set, since the image has no local browser), GitHub, OpenAI Voice (Whisper/TTS), Honcho (memory)
+
+## Architecture
+
+Build and startup utilities live in `template_helpers/`; `server.py` and `start.sh` are the application and entrypoint.
+
+One container runs a single public process that fronts two managed Hermes subprocesses:
+
+```
+Railway Container
+└── server.py — Starlette + Uvicorn on 0.0.0.0:$PORT   (the only public surface)
+    ├── /login, /logout    — cookie login (7-day, httponly)
+    ├── /health            — health check (no auth)
+    ├── /setup             — this template's setup wizard
+    ├── /setup/api/*       — config, status, logs, gateway, pairing, backup, OAuth
+    ├── /  and  /*         — reverse-proxied to the native Hermes dashboard
+    │
+    ├── hermes dashboard   — native Hermes web UI, bound to 127.0.0.1:9119
+    └── hermes gateway     — the agent itself (Telegram, Discord, …), auto-restarted
 ```
 
-If upgrading an installation created before the repository/package rename, first run
-`python -m pip uninstall -y general-knowledge-search-agent`; otherwise both distributions can
-own the same `gksa` package and uninstalling either one can break the command.
+The Hermes dashboard is **never exposed directly** — it binds loopback and is reachable only through the proxy, so one login covers both UIs. The gateway is supervised: if it crashes or is OOM-killed, `server.py` restarts it with backoff, giving up only if it fails repeatedly (Railway would not restart it on its own, because `server.py` is still alive and healthy). If a config save or restore respawns the dashboard while Chat is open, the terminal connection retries automatically.
 
-`LLM_BASE_URL` defaults to `https://api.openai.com/v1`. For Gemini's OpenAI-compatible
-endpoint, use `https://generativelanguage.googleapis.com/v1beta/openai/`; for
-OpenRouter, use `https://openrouter.ai/api/v1`; for DeepSeek, use
-`https://api.deepseek.com`. Set `LLM_MODEL` to the provider's tool-capable model ID.
-`--llm-base-url` and `--llm-model` override the corresponding environment variables.
-Use only providers you trust with your question and the selected web evidence.
+Hermes uses its managed Python runtime with SQLite 3.53.1, which includes the WAL-reset fix. The image also builds shared SQLite 3.53.4 for Debian's dynamically linked consumers. Build checks exercise session databases, WAL and FTS with the actual application interpreter.
 
-The CLI writes Markdown to stdout unless `-o` is supplied, and reports Parallel costs
-on stderr (not LLM provider costs). If it needs a clarification, it prints one
-question without researching or creating an output file. Rerun with the original
-question and `--clarification "your answer"`. Language and depth are inferred
-unless specified; use `--depth quick|overview|report|dossier` to override depth.
-Task API deep research is opt-in via `--allow-async`; it can take minutes and adds
-cost. This standalone CLI does not connect to MCP or a native search engine and
-requires `PARALLEL_API_KEY`. If an endpoint fails during research, it can try another
-Parallel endpoint or source and report what it was unable to verify.
+Hermes can serve all live named profiles from this one gateway. The template's `/setup` page remains the default-profile bootstrap/admin surface; use the native Hermes Dashboard's profile selector for named-profile configuration and pairing. Start, Stop, and Restart act on the shared gateway and therefore affect every profile it serves.
 
-### How the Python runtime works
+Config lives on the `/data` volume at `/data/.hermes/` (`.env`, `config.yaml`, `auth.json`, sessions, pairing state) and survives redeploys. Gateway output is captured into a ring buffer and streamed to the Logs panel.
 
-1. It loads the canonical skill as its system prompt and asks the model for a research contract, subquestions, and a language-specific query plan.
-2. A bounded Chat Completions tool loop calls Parallel Search, Extract, and Responses, with the optional asynchronous Task tool. Search and synthesized research are leads, not sources the model may cite directly.
-3. Extract gives successfully read pages stable source IDs; the runtime checks final citation IDs and replaces them with actual fetched URLs. The model still judges whether those sources support the surrounding claims.
-4. Exact USD usage metadata takes precedence; otherwise the client estimates charges from REST usage counts and Parallel list prices.
-
-For Bible studies, the agent automatically chooses a [book, passage, or scholarly-controversy template](.agents/skills/parallel-general-research/references/bible-study-patterns.md)
-and adds a series-finale guide when the request calls for a retrospective or a closing session. It keeps the requested passage central, uses English and Chinese sources when requested, and distinguishes textual observations, scholarly interpretations, and application.
-
-Run mocked tests without API keys: `python -m unittest discover -s tests -v`.
-
-### Processing large Parallel responses
-
-Responses API envelopes are large JSON files whose `output` array mixes the search trail with the final answer; reading them raw into a model's context wastes tokens and time. The repo's standard processing tool is [`gksa/envelope.py`](gksa/envelope.py), a schema-aware extractor (the Python runtime applies it automatically before responses reach the model). For MCP hosts or manual analysis, save the raw response and run:
+## Running Locally
 
 ```bash
-python -m gksa.envelope response.json   # writes response.compact.json
+docker build -t hermes-agent .
+docker run --rm -it -p 8080:8080 -e PORT=8080 -e ADMIN_PASSWORD=changeme -v hermes-data:/data hermes-agent
 ```
 
-The compact file carries the answer text, citations with their positions in the answer, and a compact search trail (queries run, pages opened) — everything an agent needs, typically 3–5x smaller than the envelope. Generic JSON tools (jq, gron, jmespath) can slice these files but do not know the schema.
-
-## Parallel setup
-
-### MCP
-
-Parallel hosts one MCP server that any client supporting remote servers over
-Streamable HTTP can use. It is the preferred integration for this skill because it
-preserves the MCP workflow and returns per-call usage metadata.
-
-| Endpoint and auth | Tools |
-|---|---|
-| `https://mcp.parallel.ai/mcp`, no credentials | Free but rate-limited `web_search`, `web_fetch`, `web_decisions`, `image_search` (`fast` mode only), `find_verticals`, `search_vertical` |
-| `https://mcp.parallel.ai/mcp` with `Authorization: Bearer $PARALLEL_API_KEY` (or an `x-api-key` header) | Everything above plus `web_research` and higher rate limits |
-| `https://mcp.parallel.ai/mcp?login` with OAuth browser sign-in | Everything above plus `web_research` and higher rate limits, attributed to your Parallel account |
-
-Do not send both an OAuth token and an API key. Quote the URL in shell commands
-because `?` is a shell metacharacter.
-
-#### Kilo and OpenCode
-
-Kilo and OpenCode share the `mcp.servers` format. Put the server in **user-global**
-config — `$XDG_CONFIG_HOME/kilo/kilo.json` for Kilo (normally
-`~/.config/kilo/kilo.json`), `~/.config/opencode/opencode.json` for OpenCode — not in
-a project file:
-
-```json
-{
-  "mcp": {
-    "servers": {
-      "parallel": {
-        "type": "remote",
-        "url": "https://mcp.parallel.ai/mcp",
-        "oauth": false,
-        "headers": { "Authorization": "Bearer {env:PARALLEL_API_KEY}" }
-      }
-    }
-  }
-}
-```
-
-Set `PARALLEL_API_KEY` in the environment or secret store used to launch Kilo. Kilo
-resolves `{env:PARALLEL_API_KEY}` when it connects, so the key never appears in the
-file. Project config is untrusted: a header containing `{env:...}` or `{file:...}`
-makes Kilo drop the entire server entry before substitution, so a checked-in key
-header never takes effect. This repository therefore keeps `parallel` only in trusted
-user-global config; the project config carries only instructions and skills.
-
-Without a key, omit `oauth` and `headers` and keep the headerless
-`https://mcp.parallel.ai/mcp` URL for the free, rate-limited tools. For OAuth, omit
-`oauth` and `headers` and use `https://mcp.parallel.ai/mcp?login`, then run `/mcps`
-in Kilo and sign in.
-
-#### Claude Code
-
-Register the server once, with the header that provides the key:
-
-```sh
-claude mcp add --transport http parallel https://mcp.parallel.ai/mcp \
-  --header 'Authorization: Bearer ${PARALLEL_API_KEY}'
-```
-
-If `parallel` is already registered, remove it before re-adding, because a second
-`add` with the same name does not replace the first:
-
-```sh
-claude mcp remove parallel
-```
-
-Run `/mcp` inside Claude Code to confirm the connection. For OAuth, register
-`https://mcp.parallel.ai/mcp?login` instead and follow the browser prompt.
-
-#### Codex CLI
-
-```sh
-codex mcp add parallel --url https://mcp.parallel.ai/mcp \
-  --bearer-token-env-var PARALLEL_API_KEY
-```
-
-This writes a `[mcp_servers.parallel]` entry to `~/.codex/config.toml`. Restart Codex
-after adding it.
-
-#### Cursor
-
-Add to `~/.cursor/mcp.json`, or `.cursor/mcp.json` for one project:
-
-```json
-{
-  "mcpServers": {
-    "Parallel": {
-      "url": "https://mcp.parallel.ai/mcp",
-      "headers": { "Authorization": "Bearer ${env:PARALLEL_API_KEY}" }
-    }
-  }
-}
-```
-
-#### VS Code
-
-Run **MCP: Add Server** from the Command Palette, choose **HTTP**, and enter
-`https://mcp.parallel.ai/mcp`. To configure it by hand, add to `~/.copilot/mcp-config.json`
-or a workspace `.mcp.json`:
-
-```json
-{
-  "mcpServers": {
-    "Parallel": {
-      "type": "http",
-      "url": "https://mcp.parallel.ai/mcp",
-      "tools": ["*"]
-    }
-  }
-}
-```
-
-#### Gemini CLI
-
-Add to `~/.gemini/settings.json`:
-
-```json
-{
-  "mcpServers": {
-    "Parallel": { "httpUrl": "https://mcp.parallel.ai/mcp" }
-  }
-}
-```
-
-#### Windsurf
-
-In Cascade's MCP menu, open the MCP config file and add:
-
-```json
-{
-  "mcpServers": {
-    "Parallel": { "serverUrl": "https://mcp.parallel.ai/mcp" }
-  }
-}
-```
-
-#### Zed
-
-Zed uses a top-level `context_servers` object in `settings.json`. It does not expand
-environment variables, so keep that file private if you paste a key:
-
-```json
-{
-  "context_servers": {
-    "Parallel": {
-      "url": "https://mcp.parallel.ai/mcp",
-      "headers": { "Authorization": "Bearer YOUR-PARALLEL-API-KEY" }
-    }
-  }
-}
-```
-
-#### Other clients
-
-The field that carries the URL differs by client. Use the official installation page
-for exact snippets, and always request Streamable HTTP rather than SSE:
-
-| Client | Config file | URL field |
-|---|---|---|
-| Claude Desktop | Settings, Developer, Edit Config | `command: npx -y mcp-remote <url>` |
-| Cline | MCP Servers, Configure | `type: streamableHttp`, `url` |
-| Roo Code | `.roo/mcp.json` | `type: streamable-http`, `url` |
-| Continue.dev | `.continue/mcpServers/parallel.yaml` | `type: streamable-http`, `url` |
-| Kiro | `.kiro/settings/mcp.json` | `url` |
-| Google Antigravity | MCP Servers, View raw config | `serverUrl`, plus `headers` for a key |
-| OpenClaw | `~/.openclaw/openclaw.json` | `url`, `transport: streamable-http` |
-| Amp | terminal | `amp mcp add parallel <url>` |
-| OpenHands | `~/.openhands/mcp.json` | `transport: http`, `url` |
-| Factory CLI (droid) | terminal | `droid mcp add parallel <url> --type http` |
-| fx (Vercel) | terminal | `/mcp add parallel <url>` |
-
-#### Verify and troubleshoot
-
-Probe the server before blaming the client. This passes the key on stdin instead of
-the process arguments, where another local user could read it:
-
-```sh
-printf 'header = "Authorization: Bearer %s"\n' "$PARALLEL_API_KEY" |
-  curl -sS -K - https://mcp.parallel.ai/mcp \
-    -H 'Content-Type: application/json' \
-    -H 'Accept: application/json, text/event-stream' \
-    -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"probe","version":"1.0"}}}'
-```
-
-- A `serverInfo` result proves only that the endpoint is reachable. An anonymous
-  connection returns the same payload, so it does not confirm the key.
-- On the unfiltered endpoint used above, authentication is active when a following
-  `tools/list` request includes `web_research`; anonymous connections list the free
-  tools without it. If the URL or client filters the catalog with `?tools=`, absence
-  of `web_research` only means it was not exposed, so probe the unfiltered endpoint
-  before treating that as an authentication failure.
-- HTTP 401 means the key is missing or invalid, or a wrong header name is in use.
-- HTTP 429 means the unauthenticated rate limit for your network is exhausted; add an
-  API key or wait before retrying.
-- A trailing slash returns HTTP 404; the path must be exactly `/mcp`.
-- A client that defaults to SSE needs Streamable HTTP set explicitly, as with
-  OpenClaw's `transport` field.
-- `?tools=web_search,web_research` replaces the default tool list, so name every
-  tool the client should see; an unknown name returns HTTP 400.
-- Override settings go in the `x-parallel-mcp-config` header, require credentials,
-  and apply to every call on the connection.
-
-Official references: [MCP server](https://docs.parallel.ai/integrations/mcp),
-[installation](https://docs.parallel.ai/integrations/mcp/installation), and
-[quickstart](https://docs.parallel.ai/integrations/mcp/quickstart).
-
-### API
-
-Direct API integrations use these primary endpoints:
-
-| Purpose | Endpoint |
-|---|---|
-| Search | `POST https://api.parallel.ai/v1/search` |
-| Extract / fetch URLs | `POST https://api.parallel.ai/v1/extract` |
-| Synchronous research answer | `POST https://api.parallel.ai/v1/responses` |
-| Asynchronous deep research | `POST https://api.parallel.ai/v1/tasks/runs` |
-| Task result | `GET https://api.parallel.ai/v1/tasks/runs/{run_id}/result` |
-
-Never commit API keys. Use environment variables or the host secret store.
-
-## Skill installation
-
-For agents that support the `.agents/skills` convention, copy or reference the whole skill folder, including `SKILL.md` and its `references/`:
-
-```text
-.agents/skills/parallel-general-research/
-```
-
-For other agent hosts, copy the whole folder when the host supports file access. If the host accepts only one instruction file, do not import `SKILL.md` alone: merge the relevant `references/*.md` contents into that copy or adapt the links to accessible URLs/files first.
-
-Two references matter most when adopting this pipeline under a different AI:
-
-- [`references/user-taste-profile.md`](.agents/skills/parallel-general-research/references/user-taste-profile.md) — the personalization layer: output language rules, formal prose-essay style, interpretive depth, Cantonese homophone input correction, and evidence taste. It exists so that any agent using this repository reproduces the owner's thinking logic and language taste rather than generic assistant output.
-- [`references/retrieval-routing.md`](.agents/skills/parallel-general-research/references/retrieval-routing.md) — when to use a host-native search engine, when to pay for Parallel, and the three-layer fusion pattern (free orientation → paid deep investigation → free verification), with Parallel's documented strengths and benchmarks.
-
-## Kilo setup
-
-The repository root holds a project config, `kilo.json`, so Kilo sessions started in
-this checkout load the skill and the repository instructions:
-
-```json
-{
-  "instructions": ["AGENTS.md"],
-  "skills": [".agents/skills"]
-}
-```
-
-- `skills` points at the directory that holds `parallel-general-research/`; Kilo also
-  discovers `.agents/skills/<name>/SKILL.md` automatically.
-- The Parallel MCP server is deliberately not checked in. Kilo treats project config
-  as untrusted and drops MCP headers containing `{env:...}` or `{file:...}`. Add
-  `parallel` to `$XDG_CONFIG_HOME/kilo/kilo.json` once (normally
-  `~/.config/kilo/kilo.json`), following [MCP](#mcp), with `PARALLEL_API_KEY` exposed
-  by the environment or secret store used to launch Kilo; verify it with
-  `kilo mcp list`.
-- Without an MCP server the skill falls back to the direct Parallel API when
-  `PARALLEL_API_KEY` is set, so research still works; `web_research` needs MCP with a
-  key or OAuth sign-in.
-- `.kilo/command/research.md` adds `/research <question>`, which drives the skill.
-
-Kilo reloads agents, skills and MCP servers when config files change; no restart is
-needed. Never commit the key itself — the config reads it from the environment.
-
-## Intended research workflow
-
-Use the skill for Bible study, theology, psychology, history, education, culture, news, public affairs, and other general knowledge research. The expected pattern is:
-
-```text
-understand purpose → plan subquestions → search bilingually → read authoritative sources → cross-check → synthesize in the selected language → cite and state uncertainty
-```
-
-The agent should not blindly paste a generated research answer. It should inspect citations, verify load-bearing claims, and independently synthesize the final response.
-
-For contested academic or historical questions, the skill uses a deep-research scaffold inspired by high-quality Gemini-style reports: frame the object before the controversy, reconstruct how expert positions evolved, group independent evidence clusters, compare the strongest opposing cases, assess new empirical methods separately, and finish with a cumulative confidence-weighted evaluation.
-
-## Cost awareness
-
-Parallel pricing is usage-based. Prefer lower-cost search or low/medium Responses effort for ordinary questions; reserve high effort or Task API deep research for genuinely broad or complex reports. When exposed by the MCP, exact cost metadata in `_meta["parallel/usage"]` overrides estimates.
-
-See current pricing: <https://docs.parallel.ai/getting-started/pricing>
+Open `http://localhost:8080` and log in with `admin` / `changeme`.
+
+## Updating Hermes
+
+This repository vendors a specific Hermes Agent release (currently `v0.23.4`) and the Docker build uses that checked-out tree directly. To upgrade:
+
+1. Import the new upstream Hermes release into this repository.
+2. Apply or re-check the Railway wrapper compatibility changes described in `CHANGELOG.railway.md`.
+3. Update `ARG HERMES_REF` in `Dockerfile` and `railway-source.json` in the same commit.
+4. Back up the live `/data` volume before redeploying.
+
+Do not use a `HERMES_REF` service variable as a version override: the image must be built from the reviewed source in git so MCP, API, gateway, dashboard, and plugin behavior remain repo-controlled.
+
+Before upgrading an existing volume, download a complete backup while its selected memory provider is still working. Also keep a consistent full `/data` volume backup with the gateway stopped, plus separate backups of external memory services. The Hermes ZIP covers Hermes-home data and supported provider files; a missing provider can prevent its external files from being discovered. It does not include external services or embedded PostgreSQL under `/data/.pg0`.
+
+On startup, Setup and health checks remain reachable while Hermes settles interrupted dependency work, refreshes the selected packages for this image, and safely migrates root and named-profile settings. Setup shows progress, warnings and any preparation failure. Chat stays stopped on a preparation failure; check deployment logs and use Retry preparation after resolving the cause. Python 3.12’s old `lazy-packages` files remain on the volume for rollback but are not loaded into the new Python 3.14 runtime. Installed plugins also have their accepted dependency manifests checked against the new runtime; existing plugin source is not replaced. If acquisition is disabled or unavailable, Setup shows the pending dependencies and an explicit native Console command.
+
+If a hand-edited or restored `.env` pins a different `HERMES_PYTHON`, `HERMES_RUNTIME_DIR`, `PYTHONPATH`, `PYTHONHOME` or `VIRTUAL_ENV`, preparation stops with the conflicting key names. The file and its credentials are preserved. Remove or update those runtime overrides through an operator volume edit to match the image, then retry preparation; normal provider and channel settings are unaffected.
+
+After an optional integration asks for a restart, use **Status → Apply dependencies** to reload the dashboard and a running gateway without rewriting config. A deliberately stopped gateway stays stopped; an existing pause remains engaged. Restore also prepares and migrates imported settings before chat starts, even when the backup has an older schema than the currently deployed image.
+
+For Email with authenticated senders, open **Hermes Dashboard → Channels → Email → Receiving MTA authserv-id** and enter the exact identifier from your receiving server’s topmost `Authentication-Results` header. Setup flags profiles missing this pin. An account can connect while rejecting incoming messages without it; send a new test email after saving. Do not infer the identifier from the IMAP hostname.
+
+Changing the release branch later changes the image, not the `/data` volume: an older image refuses a newer config schema, and changing the image does not reverse database migrations. So the first time a new Hermes release starts on a volume that already has data, the template saves an **automatic pre-upgrade backup** before any Hermes code runs. It is a standard Hermes backup ZIP, kept in `/data/.hermes/backups/` and shown in **Setup → Backup & Restore** with a Download button. To go back: download it, point the service at the previous release branch, and restore it from that release's Setup (which also lists it under Safety Snapshots). It holds the data as it was before the upgrade, so later changes are not in it; ChatGPT/xAI may need signing in again. If the volume lacks space for a second copy, the backup is skipped and Setup says so — download a backup yourself before upgrading a nearly full volume.
+
+If you use named profiles, check each profile's `state.db` for outgoing final replies still marked `pending`, `attempting`, or `failed` before upgrading from v2026.9.21. v2026.9.21 could write these replies to a named profile's ledger even though boot recovery already checked the root ledger; v2026.9.24 fixes new writes but does not move old rows. The new image logs an advisory and continues when it finds such rows. A sender can make a new request, but that starts a new agent turn and may repeat tool calls or actions; a reply marked `attempting` may already have been delivered. Resolve important outstanding replies before redeploying, and do not copy rows between databases without a tested recovery plan.
+
+Run `python3 template_helpers/check_pending_deliveries.py --hermes-home /path/to/stopped-volume-copy` on a consistent copy of the old volume. It prints counts without message contents and exits `0` when clear, `2` for advisory outstanding replies, or `3` when a profile could not be checked. Startup continues on `2` and stops on `3`; an unreadable ledger has an unknown impact. Do not treat a live file copy without its SQLite WAL files as a reliable clear result.
+
+Hermes v2026.9.24 distributes Hindsight as a catalog plugin instead of bundling it. Removing the old package from this image does not delete your memory bank or saved Hindsight settings. If any profile selects `memory.provider: hindsight`, Setup shows a notice to check that profile's Memory status and test real recall and retention after the first turn and after a redeploy. Startup checks selected catalog integrations and shows recovery commands. Installation needs lazy installs and network access; if either is unavailable, install Hindsight from the Hermes plugin catalog for each affected profile. Older Hindsight source can still use dependency helpers removed in v0.22.2; review its native plugin update before setup or repair, preserving any custom changes. Source presence alone does not verify recall or external backup coverage. This image runs as root by default, and Hindsight's `local_embedded` mode refuses root; use a supported external or cloud mode unless you have customized the runtime user.
+
+The upstream Bot Screen/Desktop viewer is not included in this Railway image. The browser dashboard and its Chat workspace picker remain available; screen viewing would require additional desktop packages and proxy support.
+
+The "Update" button inside the Hermes dashboard is a **no-op on Railway** (it detects a container install and refuses) — the image is immutable, so a runtime self-update wouldn't survive a redeploy. Use a matching template release branch and redeploy instead. When preparing a new Hermes release for this template, re-check install extras and every integration with upstream.
+
+## Credits
+
+- [Hermes Agent](https://github.com/NousResearch/hermes-agent) by [Nous Research](https://nousresearch.com/)
+- UI inspired by [OpenClaw](https://github.com/praveen-ks-2001/openclaw-railway) admin template
