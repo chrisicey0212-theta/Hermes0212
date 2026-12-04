@@ -4,7 +4,7 @@
 # set as Hermes' official image. Both stages use the same pinned Debian base
 # (v0.23.4 moved its official image to this trixie digest) so the replacement
 # shared library matches the runtime libc. PM's Python embeds its own fixed
-# SQLite3.53.1; the helper verifies that interpreter too.
+# SQLite 3.53.4; the helper verifies that interpreter too.
 FROM debian:trixie-20261020@sha256:4c25275446ca371766b8b093c696782eabce06263fccacb8d5d813b3dc44b308 AS sqlite_build
 ARG SQLITE_AUTOCONF_VERSION=3530400
 ARG SQLITE_SHA256=0e9483900e92cd5de8fd48d16bf9200145a61f7fd5be542a5ac81d8a9516eb9c

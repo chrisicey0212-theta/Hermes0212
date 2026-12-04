@@ -6,6 +6,8 @@ import sys
 import unittest
 from pathlib import Path
 
+from ruamel.yaml import YAML
+
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -16,6 +18,10 @@ class ControlledSourceTests(unittest.TestCase):
         self.assertIn("COPY . /opt/hermes/repo", dockerfile)
         self.assertNotIn("git clone", dockerfile)
         self.assertIn("COPY railway-runtime-seeds/ /opt/hermes-runtime-seeds/", dockerfile)
+        self.assertIn("SQLite 3.53.4", dockerfile)
+        self.assertNotIn("SQLite3.53.1", dockerfile)
+        self.assertIn("ARG SQLITE_AUTOCONF_VERSION=3530400", dockerfile)
+        self.assertIn("ARG SQLITE_SHA256=0e9483900e92cd5de8fd48d16bf9200145a61f7fd5be542a5ac81d8a9516eb9c", dockerfile)
 
     def test_source_provenance_matches_docker_ref(self):
         dockerfile = (ROOT / "Dockerfile").read_text()
@@ -43,6 +49,52 @@ class ControlledSourceTests(unittest.TestCase):
             if path.is_file():
                 self.assertIsNone(pattern.search(path.read_text(errors="ignore")), str(path))
 
+    def test_runtime_seed_provider_policy_and_model_routing(self):
+        config = YAML(typ="safe").load((ROOT / "railway-runtime-seeds" / "config.yaml").read_text())
+
+        active_strings = []
+        def collect(value):
+            if isinstance(value, dict):
+                for key, child in value.items():
+                    active_strings.append(str(key))
+                    collect(child)
+            elif isinstance(value, list):
+                for child in value:
+                    collect(child)
+            elif isinstance(value, str):
+                active_strings.append(value)
+
+        collect(config)
+        active_text = "\n".join(active_strings).lower()
+        for banned in ("openrouter", "openai-codex", "claude-opus-5.5", "qwen3.8-flash"):
+            self.assertNotIn(banned, active_text)
+
+        self.assertEqual(config["model"]["default"], "qwen4-max")
+        self.assertEqual(
+            config["model"]["provider"],
+            "custom:https---token-plan-maas-qwencloudapi-com-compatible-mode-v1",
+        )
+        self.assertEqual(
+            [provider["name"] for provider in config["custom_providers"]],
+            ["https---token-plan-maas-qwencloudapi-com-compatible-mode-v1"],
+        )
+        self.assertEqual(config["fallback_providers"], [{"provider": "deepseek", "model": "deepseek-flash"}])
+
+        model_map = config["delegation"]["backends"]["model_map"]
+        self.assertEqual(config["delegation"]["backend"], "model_map")
+        self.assertEqual(model_map["default"], "flash")
+        routes = {route["name"]: route for route in model_map["options"]}
+        self.assertEqual(routes["flash"]["provider"], "deepseek")
+        self.assertEqual(routes["flash"]["model"], "deepseek-flash")
+
+        allowed_auxiliary_routes = {
+            ("deepseek", "deepseek-flash"),
+            ("kilocode", "nvidia/nemotron-3.5-super-vl:free"),
+        }
+        self.assertTrue(config["auxiliary"])
+        for task, route in config["auxiliary"].items():
+            self.assertIn((route["provider"], route["model"]), allowed_auxiliary_routes, task)
+
     def test_github_actions_are_railway_validation_only(self):
         workflows = sorted((ROOT / ".github" / "workflows").glob("*.yml"))
         self.assertEqual([path.name for path in workflows], ["railway-validation.yml"])
@@ -51,6 +103,16 @@ class ControlledSourceTests(unittest.TestCase):
         self.assertNotIn("blacksmith-", workflow)
         self.assertIn("python -m unittest discover -s railway_tests -v", workflow)
         self.assertIn("docker build --check .", workflow)
+        self.assertIn("docker build -t hermes-railway:ci .", workflow)
+
+    def test_login_cookie_is_secure_httponly_lax(self):
+        server = (ROOT / "server.py").read_text()
+        cookie = re.search(r"resp\.set_cookie\((.*?)\)\s*\n\s*return resp", server, re.DOTALL)
+        self.assertIsNotNone(cookie)
+        self.assertIn("secure=True", cookie.group(1))
+        self.assertIn("httponly=True", cookie.group(1))
+        self.assertIn('samesite="lax"', cookie.group(1))
+        self.assertIn('path="/"', cookie.group(1))
 
     def test_admin_password_is_required_and_never_logged(self):
         env = os.environ.copy()
