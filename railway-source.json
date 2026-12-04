@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "upstream": {
+    "repo": "https://github.com/NousResearch/hermes-agent",
+    "ref": "v0.23.4",
+    "version": "0.23.4",
+    "commit": "8fc0374447313e276f6b9a2764bfc750190c966a"
+  },
+  "railway_template": {
+    "repo": "https://github.com/praveen-ks-2001/hermes-agent-template",
+    "ref": "main",
+    "commit": "99183d46ea9e18aff492037d81f1f541f65a78d6"
+  }
+}
