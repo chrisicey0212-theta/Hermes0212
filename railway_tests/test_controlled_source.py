@@ -40,6 +40,15 @@ class ControlledSourceTests(unittest.TestCase):
             if path.is_file():
                 self.assertIsNone(pattern.search(path.read_text(errors="ignore")), str(path))
 
+    def test_github_actions_are_railway_validation_only(self):
+        workflows = sorted((ROOT / ".github" / "workflows").glob("*.yml"))
+        self.assertEqual([path.name for path in workflows], ["railway-validation.yml"])
+        workflow = workflows[0].read_text()
+        self.assertIn("runs-on: ubuntu-latest", workflow)
+        self.assertNotIn("blacksmith-", workflow)
+        self.assertIn("python -m unittest discover -s railway_tests -v", workflow)
+        self.assertIn("docker build --check .", workflow)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,28 @@
+name: Railway deployment validation
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  railway-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - name: Install validation dependencies
+        run: python -m pip install -r requirements.txt python-dotenv ruamel.yaml ruff
+      - name: Run Railway wrapper tests
+        run: python -m unittest discover -s railway_tests -v
+      - name: Lint controlled Railway changes
+        run: ruff check template_helpers/build_hermes_image.py railway_tests/test_controlled_source.py
+      - name: Validate Dockerfile
+        run: docker build --check .

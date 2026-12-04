@@ -178,6 +178,10 @@ Hermes v2026.9.24 distributes Hindsight as a catalog plugin instead of bundling 
 
 The upstream Bot Screen/Desktop viewer is not included in this Railway image. The browser dashboard and its Chat workspace picker remain available; screen viewing would require additional desktop packages and proxy support.
 
+## Repository validation
+
+This fork intentionally does not keep upstream Hermes' development GitHub Actions: those workflows target upstream-only Blacksmith runners and release infrastructure, so they remain queued permanently in a private deployment fork. `.github/workflows/railway-validation.yml` is the repo-specific check instead; it runs the Railway wrapper test suite, Ruff checks for the controlled-source amendments, and `docker build --check` on standard GitHub-hosted Ubuntu runners.
+
 The "Update" button inside the Hermes dashboard is a **no-op on Railway** (it detects a container install and refuses) — the image is immutable, so a runtime self-update wouldn't survive a redeploy. Use a matching template release branch and redeploy instead. When preparing a new Hermes release for this template, re-check install extras and every integration with upstream.
 
 ## Credits
