@@ -401,6 +401,9 @@ documents-pdf = [
 # Tabular/parquet analysis and chart rendering for execute_code. Baked into
 # the controlled Railway image so its sealed base interpreter can analyze and
 # chart board data on first use; not in [all], so plain installs stay lean.
+# These are current Py3.14-compatible analysis majors, not Theta-dashboard's
+# runtime pins: Hermes consumes parquet/CSV/JSON as interchange artifacts, and
+# numpy must coexist with the voice/audio-io ==2.5.4 pins in the same image.
 data = [
   "numpy>=2.5.4,<3",
   "pandas>=3.1.2,<4",
