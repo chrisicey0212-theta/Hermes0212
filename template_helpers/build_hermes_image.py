@@ -18,9 +18,12 @@ WRAPPER = PAYLOAD / "wrapper-venv"
 # v0.23.4's official image bakes fal and documents too. Without fal the first
 # FAL image request builds a PM generation on /data (~90 s); without documents
 # the bundled microsoft-office skill installs python-docx/pptx/openpyxl on first
-# use, because it checks the main interpreter before installing.
+# use, because it checks the main interpreter before installing. The controlled
+# Railway deployment also bakes data: execute_code uses Hermes's own sealed
+# interpreter, so dataframe/parquet/chart packages must be present before the
+# first analysis turn rather than lazy-installed onto the ephemeral image.
 EXTRAS = ("all", "messaging", "tts-premium", "bedrock", "anthropic", "edge-tts", "vision",
-          "fal", "documents")
+          "fal", "documents", "data")
 
 TEMPLATE_IMPORTS = (
     ("agent.memory_provider", ("is_core_memory_provider",)),
@@ -208,6 +211,39 @@ def assemble() -> None:
         shutil.rmtree(SOURCE / ".git")
 
 
+def verify_data_analysis_stack(check_env: dict[str, str]) -> None:
+    run(ENVIRONMENT / "bin/python", "-I", "-c", """
+import tempfile
+from pathlib import Path
+import duckdb, kaleido, matplotlib, numpy, pandas, plotly, polars, pyarrow, seaborn
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt
+frame = pandas.DataFrame({'x': [1, 2], 'y': [3, 4]})
+assert polars.DataFrame({'x': [1]}).height == 1
+assert pyarrow.table({'x': [1]}).num_rows == 1
+assert duckdb.execute('select 42').fetchone()[0] == 42
+assert numpy.asarray(frame['x']).sum() == 3
+with tempfile.TemporaryDirectory() as directory:
+    parquet = Path(directory) / 'frame.parquet'
+    frame.to_parquet(parquet, index=False)
+    assert polars.read_parquet(parquet).height == 2
+    assert duckdb.execute('select sum(x) from read_parquet(?)', [str(parquet)]).fetchone()[0] == 3
+    path = Path(directory) / 'chart.png'
+    seaborn.lineplot(data=frame, x='x', y='y')
+    plt.savefig(path)
+    plt.close()
+    assert path.stat().st_size > 1000
+    html = Path(directory) / 'chart.html'
+    figure = plotly.graph_objs.Figure(data=[plotly.graph_objs.Scatter(x=[1], y=[2])])
+    html.write_text(plotly.offline.plot(figure, include_plotlyjs=False, output_type='div'))
+    assert 'Plotly' in html.read_text() or 'plotly' in html.read_text()
+    plotly_png = Path(directory) / 'plotly.png'
+    figure.write_image(plotly_png)
+    assert plotly_png.stat().st_size > 1000
+print('data-analysis stack ok')
+""", env=check_env)
+
+
 def verify() -> None:
     from pm import installed_package
     from pm.environments import payload_venv
@@ -310,6 +346,9 @@ if re.fullmatch(r'v\\d+\\.\\d+\\.\\d+', ref):
     # rename upstream must fail the build, not the first request that needs it.
     run(ENVIRONMENT / "bin/python", "-I", "-c", "\n".join(
         f"from {module} import {', '.join(names)}" for module, names in TEMPLATE_IMPORTS), env=check_env)
+    # The Railway analyst path must not discover at runtime that execute_code's
+    # sealed interpreter lacks dataframe, parquet or plotting support.
+    verify_data_analysis_stack(check_env)
     run("node", "--version")
     run("npm", "--version")
     run("ffmpeg", "-version", stdout=subprocess.DEVNULL)

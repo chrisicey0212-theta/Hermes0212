@@ -191,3 +191,20 @@ def test_dingtalk_extra_includes_qrcode_for_qr_auth():
 
     dingtalk_extra = optional_dependencies["dingtalk"]
     assert any(dep.startswith("qrcode") for dep in dingtalk_extra)
+
+
+def test_data_extra_declares_bounded_analysis_stack():
+    """The Railway image's persistent execute_code analysis extra must cover
+    dataframe, parquet, database, and chart imports without entering [all]."""
+    from packaging.requirements import Requirement
+
+    optional_dependencies = _load_optional_dependencies()
+    specs = [Requirement(spec) for spec in optional_dependencies["data"]]
+    assert {
+        "numpy", "pandas", "polars", "pyarrow", "duckdb",
+        "matplotlib", "seaborn", "kaleido", "plotly",
+    } <= {req.name for req in specs}
+    for req in specs:
+        operators = {specifier.operator for specifier in req.specifier}
+        assert ">=" in operators and "<" in operators, req
+    assert not any("hermes-agent[data]" in spec for spec in optional_dependencies["all"])
