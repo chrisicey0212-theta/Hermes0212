@@ -53,6 +53,7 @@ def test_decision_contract_preserves_binding_rules():
         "**Decision journal.**",
         "window+30m score it against the realized board path (`theta_agg`)",
         "accuracy outranks speed",
+        "Use 警號 for warning labels, not 紅旗",
     )
     for text in required:
         assert text in body, text
