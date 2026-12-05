@@ -16,6 +16,7 @@ import shutil
 import sys
 
 MANIFEST = ".railway_seed_manifest.json"
+SKILL_DOC = "SKILL.md"
 
 
 def _sha256(path: Path) -> str:
@@ -49,6 +50,42 @@ def _seed_files(seed: Path) -> dict[str, str]:
     return files
 
 
+def _discover_seed_skills(seed_root: Path) -> list[tuple[str, Path]]:
+    skills: list[tuple[str, Path]] = []
+    for root, dirnames, filenames in os.walk(seed_root):
+        dirnames[:] = sorted(
+            name for name in dirnames if name != "__pycache__" and not name.startswith(".")
+        )
+        root_path = Path(root)
+        if SKILL_DOC not in filenames:
+            continue
+        rel_path = root_path.relative_to(seed_root)
+        if not rel_path.parts:
+            raise ValueError(f"seed root cannot itself be a skill: {seed_root}")
+        skills.append((_safe_relative(rel_path), root_path))
+        # A skill may contain scripts/references, but not a second nested skill.
+        dirnames[:] = []
+    return sorted(skills)
+
+
+def _target_manifest_skills(target_root: Path) -> list[tuple[str, Path]]:
+    if not target_root.is_dir():
+        return []
+    skills: list[tuple[str, Path]] = []
+    for root, dirnames, filenames in os.walk(target_root):
+        dirnames[:] = sorted(
+            name for name in dirnames if name != "__pycache__" and not name.startswith(".")
+        )
+        root_path = Path(root)
+        if MANIFEST not in filenames:
+            continue
+        rel_path = root_path.relative_to(target_root)
+        if rel_path.parts:
+            skills.append((_safe_relative(rel_path), root_path))
+        dirnames[:] = []
+    return sorted(skills)
+
+
 def _read_manifest(target: Path) -> dict[str, str]:
     path = target / MANIFEST
     try:
@@ -61,11 +98,11 @@ def _read_manifest(target: Path) -> dict[str, str]:
     return {str(rel): str(digest) for rel, digest in files.items()}
 
 
-def _write_manifest(target: Path, files: dict[str, str]) -> None:
+def _write_manifest(target: Path, files: dict[str, str], seed_rel: str) -> None:
     path = target / MANIFEST
     tmp = target / (MANIFEST + ".tmp")
     tmp.write_text(
-        json.dumps({"version": 1, "files": files}, indent=2, sort_keys=True) + "\n",
+        json.dumps({"version": 1, "seed": seed_rel, "files": files}, indent=2, sort_keys=True) + "\n",
         encoding="utf-8",
     )
     tmp.replace(path)
@@ -101,10 +138,23 @@ def _remove_retired_seed_files(
     return removed
 
 
-def sync_seed_skill(seed: Path, target_root: Path) -> dict[str, object]:
+def _prune_empty_dirs(path: Path, stop: Path) -> None:
+    current = path
+    while current != stop:
+        try:
+            current.rmdir()
+        except OSError:
+            return
+        if current.parent == current:
+            return
+        current = current.parent
+
+
+def sync_seed_skill(seed: Path, target_root: Path, seed_root: Path | None = None) -> dict[str, object]:
     if not seed.is_dir() or seed.is_symlink():
         raise ValueError(f"seed skill is not a real directory: {seed}")
-    target = target_root / seed.name
+    seed_rel = seed.name if seed_root is None else _safe_relative(seed.relative_to(seed_root))
+    target = target_root / seed_rel
     if target.is_symlink():
         raise ValueError(f"refusing symlinked seed target: {target}")
     target.mkdir(parents=True, exist_ok=True)
@@ -124,23 +174,42 @@ def sync_seed_skill(seed: Path, target_root: Path) -> dict[str, object]:
             continue
         shutil.copy2(source, destination)
         copied.append(rel)
-    _write_manifest(target, new_files)
+    _write_manifest(target, new_files, seed_rel)
     return {
-        "skill": seed.name,
+        "skill": seed_rel,
         "copied": copied,
         "removed": removed,
         "files": len(new_files),
     }
 
 
+def _retire_missing_seed_skills(
+    seed_skill_paths: set[str], target_root: Path
+) -> list[dict[str, object]]:
+    retired: list[dict[str, object]] = []
+    for rel, target in _target_manifest_skills(target_root):
+        if rel in seed_skill_paths:
+            continue
+        if target.is_symlink():
+            raise ValueError(f"refusing symlinked retired seed target: {target}")
+        old_files = _read_manifest(target)
+        removed = _remove_retired_seed_files(target, old_files, {})
+        try:
+            (target / MANIFEST).unlink()
+        except FileNotFoundError:
+            pass
+        _prune_empty_dirs(target, target_root)
+        retired.append({"skill": rel, "copied": [], "removed": removed, "files": 0})
+    return retired
+
+
 def sync_seed_skills(seed_root: Path, target_root: Path) -> list[dict[str, object]]:
     if not seed_root.is_dir():
         return []
     target_root.mkdir(parents=True, exist_ok=True)
-    results = []
-    for seed in sorted(seed_root.iterdir(), key=lambda path: path.name):
-        if seed.is_dir():
-            results.append(sync_seed_skill(seed, target_root))
+    seeds = _discover_seed_skills(seed_root)
+    results = [sync_seed_skill(seed, target_root, seed_root) for _rel, seed in seeds]
+    results.extend(_retire_missing_seed_skills({rel for rel, _seed in seeds}, target_root))
     return results
 
 
