@@ -54,10 +54,17 @@ def test_decision_contract_preserves_binding_rules():
         "**Decision journal.**",
         "window+30m score it against the realized board path (`theta_agg`)",
         "accuracy outranks speed",
-        "Use 警號 for warning labels, not 紅旗",
     )
     for text in required:
         assert text in body, text
+
+
+def test_performative_warning_artifacts_stay_removed():
+    _, body = _document()
+
+    assert "警號" not in body
+    assert "紅旗" not in body
+    assert "Risk discipline: <one short overtrading/defined-risk warning>" not in body
 
 
 def test_pitfalls_keep_instrument_and_wall_label_cautions():
