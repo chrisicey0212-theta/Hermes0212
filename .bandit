@@ -1,0 +1,4 @@
+[bandit]
+# Pytest suites intentionally use bare asserts and test-only fixture credentials.
+# Keep Bandit focused on code that ships in the runtime/image.
+exclude = tests

@@ -144,3 +144,13 @@ def test_fetch_rejects_unsafe_chart_name(
     assert not any(
         request["path"].startswith("/internal/hermes/chart/") for request in requests
     )
+
+
+def test_fetch_rejects_non_http_base_url(fetch_mod, tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("THETA_BOARD_INTERNAL_URL", "file:///etc/passwd")
+    monkeypatch.setenv("THETA_HERMES_READONLY_KEY", SECRET)
+
+    code = fetch_mod.main(["--out", str(tmp_path / "out")])
+
+    assert code == 1
+    assert "http(s) URL" in capsys.readouterr().err

@@ -17,7 +17,7 @@ import re
 import sys
 from typing import Iterable
 from urllib.error import HTTPError, URLError
-from urllib.parse import quote, urlencode
+from urllib.parse import quote, urlencode, urlsplit
 from urllib.request import Request, urlopen
 
 DEFAULT_CHARTS = (
@@ -57,13 +57,16 @@ def _write(path: Path, raw: bytes) -> int:
 
 
 def _get(base: str, key: str, path: str, timeout: float) -> tuple[int, bytes, str]:
+    parsed_base = urlsplit(base)
+    if parsed_base.scheme not in {"http", "https"} or not parsed_base.netloc:
+        raise FetchError("THETA_BOARD_INTERNAL_URL must be an http(s) URL")
     request = Request(
         base + path,
         method="GET",
         headers={"X-Theta-Hermes-Key": key, "Accept": "application/json"},
     )
     try:
-        with urlopen(request, timeout=timeout) as response:
+        with urlopen(request, timeout=timeout) as response:  # nosec B310
             return (
                 response.status,
                 response.read(),
@@ -84,7 +87,7 @@ def _fetch_json(
     status, raw, _content_type = _get(base, key, path, timeout)
     try:
         parsed = json.loads(raw.decode("utf-8"))
-    except (UnicodeDecodeError, ValueError) as exc:
+    except ValueError as exc:
         raise FetchError(f"GET {path} did not return JSON") from exc
     size = _write(out / filename, raw)
     return {
