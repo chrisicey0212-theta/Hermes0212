@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 set -e
 
 # Refuse links before seeding directories/stamps. Config and .env are seeded
@@ -30,9 +30,11 @@ mkdir -p /data/.hermes/cron /data/.hermes/sessions /data/.hermes/logs \
          /data/.hermes/workspace /data/.hermes/skins /data/.hermes/plans \
          /data/.hermes/home
 
-# Seed this deployment's repo-controlled defaults only when the persistent
-# volume does not already have them. Existing volumes are authoritative: a
-# redeploy must never overwrite live config, SOUL.md, skills, or history.
+# Seed config and SOUL.md only when the persistent volume does not already
+# have them. Those operator-owned files remain authoritative. Seed skills are
+# different: they are repo-controlled code/playbooks, so reapply them every
+# boot through the manifest-aware sync while preserving operator-added extra
+# files inside the skill directories.
 if [ -d /opt/hermes-runtime-seeds ]; then
   if [ ! -f /data/.hermes/config.yaml ] && [ -f /opt/hermes-runtime-seeds/config.yaml ]; then
     cp /opt/hermes-runtime-seeds/config.yaml /data/.hermes/config.yaml
@@ -49,11 +51,8 @@ if [ -d /opt/hermes-runtime-seeds ]; then
     done
   fi
   if [ -d /opt/hermes-runtime-seeds/skills ]; then
-    for seed_skill in /opt/hermes-runtime-seeds/skills/*; do
-      [ -d "$seed_skill" ] || continue
-      target="/data/.hermes/skills/$(basename "$seed_skill")"
-      [ -e "$target" ] || cp -a "$seed_skill" "$target"
-    done
+    /opt/hermes/wrapper-venv/bin/python -E -s /app/template_helpers/sync_runtime_seed_skills.py \
+      /opt/hermes-runtime-seeds/skills /data/.hermes/skills
   fi
 fi
 
