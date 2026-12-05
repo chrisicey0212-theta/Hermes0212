@@ -1,0 +1,173 @@
+"""Sync repo-controlled Railway seed skills into the persistent Hermes home.
+
+Seed skills are code owned by the image, unlike config.yaml/SOUL.md/credentials.
+Reapply them on boot while preserving operator-added extra files. A manifest lets
+later boots remove files that were previously seed-managed but disappeared from the
+repo seed; files the operator added outside that manifest are left alone.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import sys
+
+MANIFEST = ".railway_seed_manifest.json"
+
+
+def _sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _safe_relative(path: Path) -> str:
+    rel = path.as_posix()
+    if rel.startswith("/") or any(part in ("", ".", "..") for part in path.parts):
+        raise ValueError(f"unsafe seed-relative path: {rel}")
+    return rel
+
+
+def _seed_files(seed: Path) -> dict[str, str]:
+    files: dict[str, str] = {}
+    for root, dirnames, filenames in os.walk(seed):
+        dirnames[:] = sorted(name for name in dirnames if name != "__pycache__")
+        root_path = Path(root)
+        for filename in sorted(filenames):
+            if filename == MANIFEST or filename.endswith((".pyc", ".pyo")):
+                continue
+            path = root_path / filename
+            if path.is_symlink() or not path.is_file():
+                raise ValueError(f"refusing non-regular seed file: {path}")
+            rel = _safe_relative(path.relative_to(seed))
+            files[rel] = _sha256(path)
+    return files
+
+
+def _read_manifest(target: Path) -> dict[str, str]:
+    path = target / MANIFEST
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    files = raw.get("files") if isinstance(raw, dict) else None
+    if not isinstance(files, dict):
+        return {}
+    return {str(rel): str(digest) for rel, digest in files.items()}
+
+
+def _write_manifest(target: Path, files: dict[str, str]) -> None:
+    path = target / MANIFEST
+    tmp = target / (MANIFEST + ".tmp")
+    tmp.write_text(
+        json.dumps({"version": 1, "files": files}, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
+    tmp.replace(path)
+
+
+def _remove_retired_seed_files(
+    target: Path, old_files: dict[str, str], new_files: dict[str, str]
+) -> list[str]:
+    removed: list[str] = []
+    for rel in sorted(set(old_files) - set(new_files)):
+        old_digest = old_files[rel]
+        path = target / rel
+        try:
+            if path.is_symlink() or not path.is_file():
+                continue
+            # Delete a retired file only when it still carries the seed-managed bytes.
+            # A user edit becomes operator content and survives the sync.
+            if _sha256(path) != old_digest:
+                continue
+            path.unlink()
+            removed.append(rel)
+        except OSError:
+            continue
+    # Prune directories left empty by retired files, deepest first, but never target itself.
+    for root, dirnames, _filenames in os.walk(target, topdown=False):
+        root_path = Path(root)
+        if root_path == target:
+            continue
+        try:
+            root_path.rmdir()
+        except OSError:
+            pass
+    return removed
+
+
+def sync_seed_skill(seed: Path, target_root: Path) -> dict[str, object]:
+    if not seed.is_dir() or seed.is_symlink():
+        raise ValueError(f"seed skill is not a real directory: {seed}")
+    target = target_root / seed.name
+    if target.is_symlink():
+        raise ValueError(f"refusing symlinked seed target: {target}")
+    target.mkdir(parents=True, exist_ok=True)
+
+    new_files = _seed_files(seed)
+    old_files = _read_manifest(target)
+    removed = _remove_retired_seed_files(target, old_files, new_files)
+
+    copied: list[str] = []
+    for rel in sorted(new_files):
+        source = seed / rel
+        destination = target / rel
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        if destination.is_symlink():
+            raise ValueError(f"refusing symlinked seed file target: {destination}")
+        if destination.is_file() and _sha256(destination) == new_files[rel]:
+            continue
+        shutil.copy2(source, destination)
+        copied.append(rel)
+    _write_manifest(target, new_files)
+    return {
+        "skill": seed.name,
+        "copied": copied,
+        "removed": removed,
+        "files": len(new_files),
+    }
+
+
+def sync_seed_skills(seed_root: Path, target_root: Path) -> list[dict[str, object]]:
+    if not seed_root.is_dir():
+        return []
+    target_root.mkdir(parents=True, exist_ok=True)
+    results = []
+    for seed in sorted(seed_root.iterdir(), key=lambda path: path.name):
+        if seed.is_dir():
+            results.append(sync_seed_skill(seed, target_root))
+    return results
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = list(sys.argv[1:] if argv is None else argv)
+    if len(args) != 2:
+        print(
+            "usage: sync_runtime_seed_skills.py SEED_SKILLS_DIR TARGET_SKILLS_DIR",
+            file=sys.stderr,
+        )
+        return 2
+    try:
+        results = sync_seed_skills(Path(args[0]), Path(args[1]))
+    except (OSError, ValueError) as exc:
+        print(f"[runtime-seed-skills] ERROR: {exc}", file=sys.stderr)
+        return 1
+    for result in results:
+        print(
+            "[runtime-seed-skills] {skill}: files={files} copied={copied} removed={removed}".format(
+                skill=result["skill"],
+                files=result["files"],
+                copied=len(result["copied"]),
+                removed=len(result["removed"]),
+            )
+        )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
