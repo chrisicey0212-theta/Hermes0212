@@ -6,7 +6,7 @@ This repository is Chris's controlled Hermes deployment source. It combines:
 - the exact deployed Railway wrapper/template from `praveen-ks-2001/hermes-agent-template` (`99183d46ea9e18aff492037d81f1f541f65a78d6`), amended to build the checked-out source instead of cloning upstream during the image build; and
 - repo-controlled first-boot runtime seeds in `railway-runtime-seeds/`, exported from the live Railway Hermes deployment with secrets, credentials, databases, chat history, OAuth tokens, and local runtime caches excluded.
 
-`railway-source.json` records the upstream provenance. Existing Railway `/data` volumes remain authoritative: seeds are copied only when the corresponding persistent file or directory is absent, so redeploying this repo does not overwrite live configuration, skills, `SOUL.md`, credentials, or conversation history.
+`railway-source.json` records the upstream provenance. Existing Railway `/data` volumes remain authoritative: seeds are copied only when the corresponding persistent file or directory is absent, so redeploying this repo does not overwrite live configuration, skills, `SOUL.md`, credentials, or conversation history. Build-time data-stack validation proves the image Python can import and render with the analysis libraries; it is not a substitute for post-deploy end-to-end validation of the agent workflow.
 
 Deploy on [Railway](https://railway.app) with the web-based admin dashboard for configuration, gateway management, and user pairing.
 

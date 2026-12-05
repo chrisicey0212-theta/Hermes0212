@@ -58,13 +58,17 @@ ENV HERMES_REF=${HERMES_REF} \
 # Python/uv/Node/npm/pnpm pins from this release's lock. Keep tini as our
 # supervisor. v0.23.4's official image adds tmux: the bundled hermes-agent
 # skill's interactive-spawning recipe needs it ("tmux: command not found").
-# The gateway lock dir is image-wide (not only in build_hermes_env) so a
-# `railway ssh` shell's `hermes gateway status` looks where the gateway writes.
+# chromium-headless-shell is kaleido's runtime browser for Plotly static PNG
+# export; matplotlib/seaborn cover ordinary PNGs, but installing the Python
+# package alone leaves write_image() unable to start a browser. The gateway
+# lock dir is image-wide (not only in build_hermes_env) so a `railway ssh`
+# shell's `hermes gateway status` looks where the gateway writes.
 RUN apt-get -o Acquire::Retries=3 update && \
-    apt-get -o Acquire::Retries=3 install -y --no-install-recommends \
+    DEBIAN_FRONTEND=noninteractive apt-get -o Acquire::Retries=3 install -y --no-install-recommends \
         ca-certificates curl git tini python3 python-is-python3 python3-dev \
         gcc g++ make cmake libffi-dev libolm-dev libatomic1 openssh-client \
-        procps xz-utils tmux && \
+        procps xz-utils tmux chromium-headless-shell && \
+    ln -sf /usr/bin/chromium-headless-shell /usr/local/bin/chromium && \
     rm -rf /var/lib/apt/lists/*
 
 COPY --from=sqlite_build /opt/sqlite-fixed/lib/libsqlite3.so.3.53.4 /usr/local/lib/
