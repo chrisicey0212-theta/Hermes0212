@@ -18,6 +18,22 @@ metadata:
 
 Run Chris's ultra-short-horizon SPX analysis through the Theta Dashboard read-only Hermes API. This is a live-session data-analysis workflow, not a coding task, not a generic market essay, and not permission to control the board. It uses already-built board/pack artifacts for Method 1 and public web-first evidence for Method 2.
 
+## Authority and precedence
+
+- This repo seed owns the Railway read-only transport and cache-only data-access constraints: `scripts/theta_readonly_fetch.py`, `/internal/hermes/*`, no pack-build or control routes, the method ordering, and the independent web-track handling. Boot re-applies seed-managed files on every redeploy; amend this skill through a repo PR or fork it under a new directory name before local customization.
+- When the operator skill `spx-30min-decision` is present, it governs the broader SPX decision contract: dual-brain cross-check, instruments discipline, decision journal, and output voice. This seed must not contradict it. Public-board or pack-build instructions in that operator skill never override this seed's Railway read-only transport constraints.
+- The compact decision contract below is fallback authority for fresh deployments where `spx-30min-decision` is absent.
+- Board/backend facts outrank any skill prose. If a live endpoint contradicts this file, report the endpoint and flag the drift; never silently trust stale prose.
+
+## SPX decision contract (fallback — Chris)
+
+- **Dual-brain cross-check.** Parent = qwen4-max (main). Child = `deepseek-v4.1-flash` through the same Qwen Token Plan API (the cross-check model, distinct from the DeepSeek-native fallback). Both brains receive this skill's load-bearing content verbatim: gravity rule, predict-don't-lag philosophy, board-only data ban, endpoint access constraints, and output contract. The parent fires AlphaAI and Parallel MCP once and passes the same returns to the child; the child does not call MCP again. Both brains read the board evidence and analyze separately; the child never sees the parent's analysis. The parent writes the one final decision. Report both independent reads, explicitly where they disagree, then the parent's final call — never a blended average and never two co-equal decisions.
+- **Read-only transport binds both brains.** Any board access by parent or child uses this seed's GET-only authenticated helper or already-downloaded local artifacts. Do not use public control paths or force pack builds to satisfy the decision contract.
+- **Instruments are directional.** Chris trades credit spreads, broken-wing butterflies (BWB), and iron condors — never naked calls/puts. These are still directional at 0DTE / 0–2DTE: very gamma-risky, and one directional move can suddenly erase the whole position. Never frame them as non-directional range/theta trades. Follow the pack/method rules first; do not improvise a framing or guess what Chris wants.
+- **Three-track completeness gate.** Pack (blind `step1_raw` → `step2_board`) + independent web track (AlphaAI + Parallel, formed without pack numbers) + merged call. All three tracks must be present, or state which is missing — never present an incomplete read as complete.
+- **Decision journal.** Log every call with `{decision_id, as_of_et, window_epoch, probabilities, levels, invalidation, conflicts, models_mcp}`; at window+30m score it against the realized board path (`theta_agg`), never an external feed. Without the journal the method cannot calibrate. If the operator journal helper is absent on a fresh deployment, preserve the same fields as JSON in the analysis workspace so later scoring remains possible.
+- **Voice and accuracy.** The read is confirmation, not prediction; accuracy outranks speed. Never guess to fill a gap — report thin/stale state. Write prose-first, short, no filler, and deliver one full report rather than piecemeal directional updates. Use 警號 for warning labels, not 紅旗. All times are America/New_York (ET).
+
 ## When to Use
 
 Use when the user asks for an SPX next-30-minute read, AI Analysis Pack analysis, Method 1, reverse/Method 2 analysis, two-way analysis, Theta board chart analysis, or for Hermes to act as the board data analyst. Do not use it for off-hours historical review unless the user explicitly names off-hours, replay, or history.
@@ -145,6 +161,8 @@ Risk discipline: <one short overtrading/defined-risk warning>
 - Agreement is not proof; it matters only because Method 1 and initial Method 2 use meaningfully independent inputs.
 - Do not write bull/bear trigger playbooks. Scenario language and one invalidation line are enough.
 - 0DTE is defined-risk but still directional: widows/orphans exist on both sides, so no `long-some-cheap-ots` insurance language.
+- **Instruments are still directional (Chris).** Credit spreads, broken-wing butterflies and iron condors are NOT non-directional range/theta trades at 0DTE / 0–2DTE: gamma risk is high and one directional move can suddenly erase the whole position. Direction is central even for defined-risk structures.
+- **Wall labels are not interchangeable.** `call_wall`, `gamma_flip`, `max_gamma` and the structure/tip variants can disagree (for example, tip `call_wall_strike` versus `slices.structure_vol.spx.call_wall`). Read each from its own typed source, name the conflict, and never substitute one label for another or average them.
 
 ## Verification
 
