@@ -9,6 +9,7 @@ SKILL_PATH = (
     REPO
     / "railway-runtime-seeds"
     / "skills"
+    / "research"
     / "theta-spx-data-analyst"
     / "SKILL.md"
 )

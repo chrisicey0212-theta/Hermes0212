@@ -11,7 +11,7 @@ metadata:
   hermes:
     tags: ["theta", "spx", "data-analysis", "read-only", "trading"]
     category: "research"
-    related_skills: ["parallel-deep-research"]
+    related_skills: ["perplexity-style-research"]
 ---
 
 # Theta SPX Data Analyst Skill
@@ -53,7 +53,7 @@ Use `terminal` for authenticated reads. The helper uses GET only, never prints t
 ```bash
 work=/data/.hermes/workspace/theta-analysis
 mkdir -p "$work"
-python3 /data/.hermes/skills/theta-spx-data-analyst/scripts/theta_readonly_fetch.py \
+python3 /data/.hermes/skills/research/theta-spx-data-analyst/scripts/theta_readonly_fetch.py \
   --out "$work" \
   --include-pack-zip
 ```
@@ -61,7 +61,7 @@ python3 /data/.hermes/skills/theta-spx-data-analyst/scripts/theta_readonly_fetch
 For direct live chart cross-checks after the Method 2 initial answer exists:
 
 ```bash
-python3 /data/.hermes/skills/theta-spx-data-analyst/scripts/theta_readonly_fetch.py \
+python3 /data/.hermes/skills/research/theta-spx-data-analyst/scripts/theta_readonly_fetch.py \
   --out "$work" \
   --all-charts
 ```

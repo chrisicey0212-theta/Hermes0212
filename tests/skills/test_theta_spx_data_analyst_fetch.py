@@ -14,6 +14,7 @@ SKILL_SCRIPT = (
     Path(__file__).resolve().parents[2]
     / "railway-runtime-seeds"
     / "skills"
+    / "research"
     / "theta-spx-data-analyst"
     / "scripts"
     / "theta_readonly_fetch.py"

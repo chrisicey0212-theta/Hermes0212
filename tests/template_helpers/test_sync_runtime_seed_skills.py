@@ -41,6 +41,7 @@ def test_sync_removes_only_unmodified_retired_seed_files(tmp_path: Path) -> None
     target = tmp_path / "target"
     skill = seeds / "theta-skill"
     skill.mkdir(parents=True)
+    (skill / "SKILL.md").write_text("seed skill\n", encoding="utf-8")
     (skill / "obsolete.md").write_text("seed bytes\n", encoding="utf-8")
     (skill / "edited.md").write_text("original\n", encoding="utf-8")
     sync_seed_skills(seeds, target)
@@ -53,6 +54,68 @@ def test_sync_removes_only_unmodified_retired_seed_files(tmp_path: Path) -> None
 
     assert not (target_skill / "obsolete.md").exists()
     assert (target_skill / "edited.md").read_text(encoding="utf-8") == "operator edit\n"
+
+
+def test_sync_preserves_nested_seed_category_path(tmp_path: Path) -> None:
+    seeds = tmp_path / "seeds"
+    target = tmp_path / "target"
+    skill = seeds / "research" / "perplexity-style-research"
+    skill.mkdir(parents=True)
+    (skill / "SKILL.md").write_text("research skill\n", encoding="utf-8")
+
+    result = sync_seed_skills(seeds, target)[0]
+
+    assert result["skill"] == "research/perplexity-style-research"
+    assert (target / "research" / "perplexity-style-research" / "SKILL.md").read_text(
+        encoding="utf-8"
+    ) == "research skill\n"
+
+
+def test_sync_moves_seed_skill_into_category_and_retires_flat_copy(tmp_path: Path) -> None:
+    seeds = tmp_path / "seeds"
+    target = tmp_path / "target"
+    skill = seeds / "theta-skill"
+    skill.mkdir(parents=True)
+    (skill / "SKILL.md").write_text("seed skill\n", encoding="utf-8")
+    sync_seed_skills(seeds, target)
+
+    categorized = seeds / "research" / "theta-skill"
+    categorized.mkdir(parents=True)
+    (categorized / "SKILL.md").write_text("seed skill\n", encoding="utf-8")
+    (skill / "SKILL.md").unlink()
+    skill.rmdir()
+
+    results = sync_seed_skills(seeds, target)
+
+    by_name = {result["skill"]: result for result in results}
+    assert "research/theta-skill" in by_name
+    assert "theta-skill" in by_name
+    assert not (target / "theta-skill").exists()
+    assert (target / "research" / "theta-skill" / "SKILL.md").read_text(
+        encoding="utf-8"
+    ) == "seed skill\n"
+
+
+def test_sync_retires_missing_seed_skill_without_touching_operator_extras(tmp_path: Path) -> None:
+    seeds = tmp_path / "seeds"
+    target = tmp_path / "target"
+    old_skill = seeds / "parallel-deep-research"
+    old_skill.mkdir(parents=True)
+    (old_skill / "SKILL.md").write_text("old seed\n", encoding="utf-8")
+    sync_seed_skills(seeds, target)
+
+    (old_skill / "SKILL.md").unlink()
+    old_skill.rmdir()
+    target_skill = target / "parallel-deep-research"
+    (target_skill / "operator-notes.md").write_text("keep me\n", encoding="utf-8")
+
+    results = sync_seed_skills(seeds, target)
+
+    assert len(results) == 1
+    assert results[0]["skill"] == "parallel-deep-research"
+    assert not (target_skill / "SKILL.md").exists()
+    assert not (target_skill / MANIFEST).exists()
+    assert (target_skill / "operator-notes.md").read_text(encoding="utf-8") == "keep me\n"
 
 
 @pytest.mark.platforms("posix")
