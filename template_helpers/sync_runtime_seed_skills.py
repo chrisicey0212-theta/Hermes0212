@@ -3,7 +3,9 @@
 Seed skills are code owned by the image, unlike config.yaml/SOUL.md/credentials.
 Reapply them on boot while preserving operator-added extra files. A manifest lets
 later boots remove files that were previously seed-managed but disappeared from the
-repo seed; files the operator added outside that manifest are left alone.
+repo seed; files the operator added outside that manifest are left alone. Repo
+updates are copied only into absent files or files still byte-identical to the
+last seed-managed digest, so operator edits survive both sync and retirement.
 """
 
 from __future__ import annotations
@@ -164,21 +166,32 @@ def sync_seed_skill(seed: Path, target_root: Path, seed_root: Path | None = None
     removed = _remove_retired_seed_files(target, old_files, new_files)
 
     copied: list[str] = []
+    preserved: list[str] = []
     for rel in sorted(new_files):
         source = seed / rel
         destination = target / rel
         destination.parent.mkdir(parents=True, exist_ok=True)
         if destination.is_symlink():
             raise ValueError(f"refusing symlinked seed file target: {destination}")
-        if destination.is_file() and _sha256(destination) == new_files[rel]:
+        if not destination.is_file():
+            shutil.copy2(source, destination)
+            copied.append(rel)
             continue
-        shutil.copy2(source, destination)
-        copied.append(rel)
+        cur_sha = _sha256(destination)
+        if cur_sha == new_files[rel]:
+            continue
+        old_digest = old_files.get(rel)
+        if old_digest is not None and cur_sha == old_digest:
+            shutil.copy2(source, destination)
+            copied.append(rel)
+        else:
+            preserved.append(rel)
     _write_manifest(target, new_files, seed_rel)
     return {
         "skill": seed_rel,
         "copied": copied,
         "removed": removed,
+        "preserved": preserved,
         "files": len(new_files),
     }
 
@@ -199,7 +212,9 @@ def _retire_missing_seed_skills(
         except FileNotFoundError:
             pass
         _prune_empty_dirs(target, target_root)
-        retired.append({"skill": rel, "copied": [], "removed": removed, "files": 0})
+        retired.append(
+            {"skill": rel, "copied": [], "removed": removed, "preserved": [], "files": 0}
+        )
     return retired
 
 
@@ -228,11 +243,13 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     for result in results:
         print(
-            "[runtime-seed-skills] {skill}: files={files} copied={copied} removed={removed}".format(
+            "[runtime-seed-skills] {skill}: files={files} copied={copied} "
+            "removed={removed} preserved={preserved}".format(
                 skill=result["skill"],
                 files=result["files"],
                 copied=len(result["copied"]),
                 removed=len(result["removed"]),
+                preserved=len(result["preserved"]),
             )
         )
     return 0

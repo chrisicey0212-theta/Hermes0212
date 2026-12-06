@@ -25,8 +25,10 @@ def test_sync_updates_seed_files_and_preserves_operator_extras(tmp_path: Path) -
 
     (target_skill / "operator-notes.md").write_text("keep me\n", encoding="utf-8")
     (skill / "SKILL.md").write_text("v2\n", encoding="utf-8")
-    sync_seed_skills(seeds, target)
+    result = sync_seed_skills(seeds, target)[0]
 
+    assert result["copied"] == ["SKILL.md"]
+    assert result["preserved"] == []
     assert (target_skill / "SKILL.md").read_text(encoding="utf-8") == "v2\n"
     assert (target_skill / "operator-notes.md").read_text(
         encoding="utf-8"
@@ -116,6 +118,72 @@ def test_sync_retires_missing_seed_skill_without_touching_operator_extras(tmp_pa
     assert not (target_skill / "SKILL.md").exists()
     assert not (target_skill / MANIFEST).exists()
     assert (target_skill / "operator-notes.md").read_text(encoding="utf-8") == "keep me\n"
+
+
+def test_sync_copies_new_absent_seed_file(tmp_path: Path) -> None:
+    seeds = tmp_path / "seeds"
+    target = tmp_path / "target"
+    skill = seeds / "theta-skill"
+    skill.mkdir(parents=True)
+    (skill / "SKILL.md").write_text("v1\n", encoding="utf-8")
+    sync_seed_skills(seeds, target)
+
+    (skill / "helper.md").write_text("helper\n", encoding="utf-8")
+    result = sync_seed_skills(seeds, target)[0]
+
+    assert result["copied"] == ["helper.md"]
+    assert (target / "theta-skill" / "helper.md").read_text(encoding="utf-8") == "helper\n"
+
+
+def test_sync_preserves_operator_edited_seed_file_on_repo_update(tmp_path: Path) -> None:
+    seeds = tmp_path / "seeds"
+    target = tmp_path / "target"
+    skill = seeds / "theta-skill"
+    skill.mkdir(parents=True)
+    (skill / "SKILL.md").write_text("v1\n", encoding="utf-8")
+    sync_seed_skills(seeds, target)
+    target_file = target / "theta-skill" / "SKILL.md"
+    target_file.write_text("operator edit\n", encoding="utf-8")
+    (skill / "SKILL.md").write_text("v2\n", encoding="utf-8")
+
+    result = sync_seed_skills(seeds, target)[0]
+
+    assert result["copied"] == []
+    assert result["preserved"] == ["SKILL.md"]
+    assert target_file.read_text(encoding="utf-8") == "operator edit\n"
+
+
+def test_sync_already_current_file_is_noop(tmp_path: Path) -> None:
+    seeds = tmp_path / "seeds"
+    target = tmp_path / "target"
+    skill = seeds / "theta-skill"
+    skill.mkdir(parents=True)
+    (skill / "SKILL.md").write_text("v1\n", encoding="utf-8")
+    sync_seed_skills(seeds, target)
+
+    result = sync_seed_skills(seeds, target)[0]
+
+    assert result["copied"] == []
+    assert result["preserved"] == []
+    assert result["removed"] == []
+
+
+def test_sync_preserves_new_seed_file_colliding_with_unrecorded_operator_file(tmp_path: Path) -> None:
+    seeds = tmp_path / "seeds"
+    target = tmp_path / "target"
+    skill = seeds / "theta-skill"
+    skill.mkdir(parents=True)
+    (skill / "SKILL.md").write_text("v1\n", encoding="utf-8")
+    sync_seed_skills(seeds, target)
+    operator_file = target / "theta-skill" / "notes.md"
+    operator_file.write_text("operator notes\n", encoding="utf-8")
+    (skill / "notes.md").write_text("seed notes\n", encoding="utf-8")
+
+    result = sync_seed_skills(seeds, target)[0]
+
+    assert result["copied"] == []
+    assert result["preserved"] == ["notes.md"]
+    assert operator_file.read_text(encoding="utf-8") == "operator notes\n"
 
 
 @pytest.mark.platforms("posix")

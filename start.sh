@@ -30,18 +30,20 @@ mkdir -p /data/.hermes/cron /data/.hermes/sessions /data/.hermes/logs \
          /data/.hermes/workspace /data/.hermes/skins /data/.hermes/plans \
          /data/.hermes/home
 
-# Seed config and SOUL.md only when the persistent volume does not already
-# have them. Those operator-owned files remain authoritative. Seed skills are
-# different: they are repo-controlled code/playbooks, so reapply them every
-# boot through the manifest-aware sync while preserving operator-added extra
-# files inside the skill directories.
+# Seed config only when the persistent volume does not already have it.
+# SOUL.md and memory are operator-owned state: seed them when absent, absorb
+# repo updates only while the volume file is still byte-identical to the last
+# seeded copy, and otherwise preserve the operator file with the repo version
+# beside it as *.repo-proposed. Seed skills are repo-controlled playbooks,
+# reapplied every boot through the manifest-aware sync, but that sync likewise
+# absorbs updates only into pristine files and preserves operator edits.
 if [ -d /opt/hermes-runtime-seeds ]; then
   if [ ! -f /data/.hermes/config.yaml ] && [ -f /opt/hermes-runtime-seeds/config.yaml ]; then
     cp /opt/hermes-runtime-seeds/config.yaml /data/.hermes/config.yaml
   fi
-  if [ ! -f /data/.hermes/SOUL.md ] && [ -f /opt/hermes-runtime-seeds/SOUL.md ]; then
-    cp /opt/hermes-runtime-seeds/SOUL.md /data/.hermes/SOUL.md
-  fi
+  # Operator-owned SOUL + memory: operator-precedence absorb, never clobber edits.
+  /opt/hermes/wrapper-venv/bin/python -E -s /app/template_helpers/sync_operator_seeds.py \
+    /opt/hermes-runtime-seeds /data/.hermes
   if [ -d /opt/hermes-runtime-seeds/scripts ]; then
     mkdir -p /data/.hermes/scripts
     for seed_script in /opt/hermes-runtime-seeds/scripts/*; do

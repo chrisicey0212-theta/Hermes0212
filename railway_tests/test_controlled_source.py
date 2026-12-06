@@ -32,11 +32,12 @@ class ControlledSourceTests(unittest.TestCase):
         self.assertRegex(provenance["upstream"]["commit"], r"^[0-9a-f]{40}$")
         self.assertRegex(provenance["railway_template"]["commit"], r"^[0-9a-f]{40}$")
 
-    def test_runtime_seeds_are_first_boot_only(self):
+    def test_operator_owned_runtime_seeds_never_clobber_volume_state(self):
         start = (ROOT / "start.sh").read_text()
         self.assertIn("/opt/hermes-runtime-seeds", start)
         self.assertIn("[ ! -f /data/.hermes/config.yaml ]", start)
-        self.assertIn("[ ! -f /data/.hermes/SOUL.md ]", start)
+        self.assertIn("sync_operator_seeds.py", start)
+        self.assertIn("/opt/hermes-runtime-seeds /data/.hermes", start)
         self.assertIn('[ -e "$target" ] || cp', start)
 
     def test_runtime_seeds_do_not_contain_secret_shaped_values(self):
