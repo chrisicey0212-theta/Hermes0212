@@ -133,7 +133,7 @@ def validate_profile_execution_environment(home: Path) -> None:
 def profile_environment(home: Path) -> dict[str, str]:
     """Use the target home's secrets, never a launch profile's inherited keys."""
     validate_profile_execution_environment(home)
-    from tools.environments.local import served_profile_child_env
+    from terminal_backends.local import served_profile_child_env
 
     env = served_profile_child_env(
         base=os.environ, target_home=home, inherit_credentials=True,

@@ -42,13 +42,19 @@ class ControlledSourceTests(unittest.TestCase):
 
     def test_runtime_seeds_do_not_contain_secret_shaped_values(self):
         pattern = re.compile(
-            r"(sk-[A-Za-z0-9_\.-]{8,}|fc-[A-Za-z0-9]{8,}|ghp_[A-Za-z0-9]{8,}|"
-            r"ak_live_[A-Za-z0-9_\-]{8,}|keen_[A-Za-z0-9]{8,}|eyJ[A-Za-z0-9_\-.]{20,}|"
+            r"(\bsk-[A-Za-z0-9_\.-]{8,}|fc-[A-Za-z0-9]{8,}|ghp_[A-Za-z0-9]{8,}|"
+            r"ak_live_[A-Za-z0-9_\-]{8,}|keen_[A-Za-z0-9]{8,}|eyJ[A-Za-z0-9_\-\.]{20,}|"
             r"\b\d{8,11}:[A-Za-z0-9_\-]{20,})"
         )
+        # Documentation placeholders shipped inside operator skill seeds. Exact
+        # matches only: any other key-shaped token still fails the gate.
+        placeholders = {"sk-" + "your-key-here", "sk-" + "x" * 20, "ghp_" + "x" * 20,
+                        "sk-" + "sp-xxxxx", "sk-" + "ws-xxxxx"}
         for path in (ROOT / "railway-runtime-seeds").rglob("*"):
             if path.is_file():
-                self.assertIsNone(pattern.search(path.read_text(errors="ignore")), str(path))
+                text = path.read_text(errors="ignore")
+                hits = [m for m in pattern.finditer(text) if m.group(0) not in placeholders]
+                self.assertEqual(hits, [], str(path))
 
     def test_runtime_seed_provider_policy_and_model_routing(self):
         config = YAML(typ="safe").load((ROOT / "railway-runtime-seeds" / "config.yaml").read_text())

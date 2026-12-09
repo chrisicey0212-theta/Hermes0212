@@ -107,7 +107,9 @@ def prepare_integrations(home: Path, *, dependencies_pending: bool = False) -> N
                 integration["retry_command"] = shlex.join(["hermes", "-p", profile, "plugins", "install", feature.plugin])
             _dependency_notice(integration, dependencies_pending)
             emit("integrations", integration["message"], profile=profile, integration=integration)
-    name = memory_provider_migration.configured_provider(home)
+    # v1.0.0 replaced configured_provider() with _plugin_choice(): one side-effect-free
+    # read that also leaves ${VAR} provider references to the profile's own agent start.
+    name = memory_provider_migration._plugin_choice(home).selected
     if not name:
         return
     from agent.memory_provider import is_core_memory_provider
