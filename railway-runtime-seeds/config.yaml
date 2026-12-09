@@ -923,6 +923,7 @@ streaming:
 # also create new skills after completing complex tasks.
 #
 skills:
+  index_desc_limit: 200                       # Skill-index description width (default 60); keeps late trigger words visible
   # Nudge the agent to create skills after complex tasks.
   # Every N tool-calling iterations, remind the model to consider saving a skill.
   # Set to 0 to disable.
@@ -1692,7 +1693,8 @@ delegation:
   #     profiles:                             # profile's subagents use ITS credentials, pool, SOUL.md and terminal policy.
   #       - name: coder
   #         description: "Writes and refactors code; runs tests."
-  max_iterations: 250                         # Max tool-calling turns per child (default: 250)
+  max_iterations: 100                         # Max tool-calling turns per child (v1.0.0 upstream default is uncapped; explicit cost guard)
+  auto_resume: true                           # Continue crashed/stopped subagents without a person (v1.0.0 opt-in, default off)
   # max_concurrent_children: 10               # Max parallel child agents per batch (default: 10, floor: 1, no ceiling).
                                               # WARNING: values above 10 multiply API cost linearly.
   # max_spawn_depth: 1                        # Delegation tree depth cap (range: 1-3, default: 1 = flat).
