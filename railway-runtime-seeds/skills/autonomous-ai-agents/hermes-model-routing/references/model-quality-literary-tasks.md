@@ -1,0 +1,17 @@
+# Model quality on closed-book literary / primary-source tasks
+
+Benchmark protocol that works: same Token Plan endpoint, swap only the model id; system prompt = owner's taste profile with worked demo examples stripped (verify the demo strings are absent); user message = the owner's original question verbatim, homophone typos included (title correction is part of the test). max_tokens 32000 so reasoning never truncates the answer.
+
+## Rules
+
+- Treat flash-tier models as closed-book on literary tasks even when `enable_search: true` is accepted: on the token-plan endpoint the flag does not inject search snippets for these queries (prompt tokens ≈ requirements alone). deepseek-v4.1-flash-1017 and qwen3.8-flash both fabricate or misattribute primary-source quotes when they cannot retrieve; qwen3.8-flash invented two non-existent French sentences and built its whole analysis on the wrong character (Fantine instead of Éponine). qwen4-max recalled the core quotation word-perfect and the right character, but mis-cited the book location and compressed a second quote into a paraphrase presented as verbatim.
+- Always verify every quoted original-language line and every book/chapter citation against the primary source (e.g. fr.wikisource `Les_Misérables/Tome_4/Livre_14/06` — note the `Tome_N/Livre_N/NN` path scheme, not `Partie_N/.../Chapitre_N` which 404s) before delivering or judging.
+- HK-register compliance separates the tiers sharply: qwen4-max produced clean HK written Cantonese (呢×13 / 這×0, zero simplified characters, HK names 愛潘妮/尚萬強/泰納迪); deepseek-1017 was a hybrid (這×14 vs 呢×1, mainland names 馬呂斯/艾潘妮, one wrong pronoun toi for vous in the quote); qwen3.8-flash leaked 7 simplified characters. Scan output programmatically for simplified-only characters and 這/呢 ratio instead of eyeballing.
+- Reasoning dominates cost on these tasks (~85% of completion tokens): qwen4-max ≈21 credits (no night discount), deepseek-1017 ≈6.3 day / 3.1 night, qwen3.8-flash ≈2.6 day / 1.1 night. Latency 120–180 s each. For humanities writing where factual precision and register are the product, the flash savings buy a failing answer; route to qwen4-max.
+- A model hedging "I quote from memory / cannot verify verbatim" is honest but not sufficient — the hedge does not excuse a wrong citation; check it yourself.
+
+## Owner's judging criteria (humanities writing)
+
+- The owner does not read French: foreign-language quote precision carries little weight for him. Emotional texture, narrative context (語境), layered mechanism, and native HK feeling are what he scores. A factually correct but emotionally dry answer reads to him like a primary-school textbook and ranks BELOW a moving answer with quote/character errors. Full marks requires both: everything correct AND context, layers, local feeling.
+- Observed ranking on the Les Misérables Éponine task: qwen4-max (full marks) > qwen3.8-flash (wrong French + wrong character, but real context and feeling) > deepseek-v4.1-flash-1017 (correct core, dry, hybrid register). When selecting or judging models for his humanities writing, weight emotional mechanism and register first; do not present a dry correct answer as the better one.
+- The owner may assume a high-quality answer used web search. Verify before agreeing: on the token-plan endpoint enable_search does not inject snippets (prompt_tokens ≈ requirements alone), and retrieval would have prevented the wrong book location and compressed quotes. The quality came from training + the requirements prompt; say so plainly with the token evidence.

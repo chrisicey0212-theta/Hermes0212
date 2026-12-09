@@ -86,11 +86,11 @@ Only when the answer changes the retrieval plan: which system (prod vs repo), wh
 - Vendor benchmarks are advertising: label them ("Parallel's own report", "Exa's comparison") and prefer independent runs when both exist.
 - Date every source; a 2024 answer to a 2026 question is a different answer.
 - If sources disagree, present the strongest version of each side and say what evidence would settle it.
-- For trading claims: board/pack numbers → AlphaAI → web, in that order, and never invent prints or headlines.
+- For live-data claims: the authoritative live source → AlphaAI → web, in that order, and never invent numbers or headlines.
 
 ## Pitfalls
 
-- **Do not restate internal contracts when vendor documentation exists.** If the board implements a vendor's product (Periscope, SpotGamma, etc.), the vendor's docs are the semantic reference — internal contracts describe implementation, not meaning. Search the vendor first; cite the vendor; only then map to internal fields.
+- **Do not restate internal contracts when vendor documentation exists.** If a live system implements a vendor's product, the vendor's docs are the semantic reference — internal contracts describe implementation, not meaning. Search the vendor first; cite the vendor; only then map to internal fields.
 - **Teaching manuals are a valid research output.** When the user asks "teach me" or "study and teach md", produce a structured manual: provenance/trust table → shared epistemics limits → per-item read order with change signals and failure modes → cross-item synthesis table → checklist → falsifiers → open verification items. This format survived user review; reuse it.
 - **Keenable MCP tools vs HTTP API.** In sessions started after the plugin install, use `mcp__keenable__search_web_pages` and `mcp__keenable__fetch_page_content`. In older sessions, call the HTTP API (`POST /v1/search/public` with `X-Keenable-Title` header). Both are valid; do not claim one is broken because the other was used.
 - **Same model, different APIs, different behavior.** `kilo-auto/*` may resolve to DeepSeek V4.1 Flash on DeepInfra, Pearl Research, or Doubleword backends and answer or refuse differently from DeepSeek's native API — policy differences live in gateway prompts and filters, not only weights. Read the resolved-model header before comparing two paths, and never infer one API's content policy from another's.
