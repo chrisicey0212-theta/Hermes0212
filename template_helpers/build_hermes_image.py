@@ -48,7 +48,7 @@ TEMPLATE_IMPORTS = (
     ("pm.install", ("venv_is_current",)),
     ("pm.paths", ("repo_root",)),
     ("pm.recovery", ("refresh_dependencies",)),
-    ("tools.environments.local", ("served_profile_child_env",)),
+    ("terminal_backends.local", ("served_profile_child_env",)),
     ("tools.skills_sync", ("sync_skills",)),
 )
 
@@ -303,7 +303,7 @@ print(json.dumps({{'python': sys.executable, 'sqlite': sqlite3.sqlite_version,
                  "HERMES_DISABLE_LAZY_INSTALLS": "1"}
     # The PM Python's embedded SQLite per verified release; an override ref only
     # gets the >= 3.51.3 floor check.
-    expected_sqlite = {"v0.22.2": "3.53.1", "v0.23.4": "3.53.1"}.get(os.environ.get("HERMES_REF", ""), "")
+    expected_sqlite = {"v0.22.2": "3.53.1", "v0.23.4": "3.53.1", "v1.0.0": "3.53.1"}.get(os.environ.get("HERMES_REF", ""), "")
     for executable in (installed_package("python").binary, ENVIRONMENT / "bin/python", WRAPPER / "bin/python"):
         run(executable, "-I", "-c", sqlite_check + native_check, expected_sqlite, env=check_env)
     # Keep the fixed shared library for distro Python and other dynamic clients.
