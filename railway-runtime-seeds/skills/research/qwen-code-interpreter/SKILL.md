@@ -4,6 +4,7 @@ description: Use when a math/data task needs server-side Python.
 version: 1.0.0
 author: Hermes Agent
 license: MIT
+platforms: [linux, macos, windows]
 metadata:
   hermes:
     tags: [qwen, code-interpreter, compute, data-analysis]

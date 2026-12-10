@@ -2,6 +2,12 @@
 name: research-to-implementation-spec
 version: 1.0.0
 description: Draft implementable specs from cited research.
+author: chrisicey0212-theta
+license: MIT
+platforms: [linux, macos, windows]
+metadata:
+  hermes:
+    tags: [research, citations, spec, planning]
 ---
 
 # Research → implementation spec
