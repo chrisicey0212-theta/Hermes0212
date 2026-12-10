@@ -69,7 +69,7 @@ When the user wants a Perplexity-style answer without pre-fed data:
 2. Declare web_search and web_fetch tools; let the model decide whether to search, what to query, and which results to read. The agent executes calls and returns results only — never write the queries for the model.
 3. Use one independent index for every model path being compared (here: Keenable free tier `POST /v1/search/public` with header `X-Keenable-Title`, and `POST /v1/fetch/public` with body `{urls: [...], content: {max_chars}}` — `urls` is an array). Same index → differences come from the model, not the index.
 4. Cap research calls (default 4 per answer unless Chris sets another limit). A `finish_reason: length` answer was cut mid-sentence and is still charged — raise max_tokens and retry; never ship a stub as complete.
-5. Report language for this user: Traditional Chinese only, Hong Kong written register (see USER.md). Simplified sources may be read; reports must be Traditional Chinese. Every claim carries URL + source; separate observation from inference; mark what could not be verified.
+5. Report language for this user: English by default; Traditional Chinese (formal HK written register) only when explicitly requested (see USER.md). Input language alone never implies output language. Every claim carries URL + source; separate observation from inference; mark what could not be verified.
 6. Excluded models unless Chris asks: Grok and Gemini.
 
 ## When to ask a question instead of searching
