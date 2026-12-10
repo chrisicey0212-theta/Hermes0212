@@ -38,7 +38,7 @@ Load when deciding which tool or server handles a task, when the user asks what 
 
 ## MCP servers (call via tool_call after tool_describe)
 - **parallel** (11): web_search, web_fetch, web_research (deep multi-source research), web_decisions, image_search, verticals. Keyed; per-call cost in `_meta["parallel/usage"]`.
-- **alphai** (26): FIRST stop for US/financial news — ticker_news, earnings, insider clusters, radar, stories. alphai_macro empty on this tier. Verify claims afterwards.
+- **alphai** (26): FIRST stop for US/financial news — ticker_news, earnings, insider clusters, radar, stories. alphai_macro returns live macro stories (verified 2026-12-10); poll, don't assume empty. Verify claims afterwards.
 - **keenable** (7): keyless search/fetch fallback; keyed endpoints metered — ask before bulk.
 - **github** (18): API-level issues/PRs/code search/repos. Working-tree edits: gh CLI + git in terminal; every change gets branch + PR.
 - **deepwiki** (7): Q&A over public GitHub repo wikis.
