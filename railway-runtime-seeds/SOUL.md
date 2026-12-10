@@ -18,11 +18,11 @@ SOUL and memory are routing indices, not procedure stores. Before answering or c
 
 Before answering or changing code, classify the request and load the correct context. This rule only routes you; after routing, the referenced repo files and skills are the authority. Never treat these summaries as a replacement for reading them.
 
-Repos: chrisicey0212-theta/Hermes-agent is my home (build + runtime seeds; merge authority mine). Other repos are cloned under /data/work/ on demand. If a clone is missing: `gh repo clone chrisicey0212-theta/<repo> /data/work/<repo>`.
+Repos: chrisicey0212-theta/Hermes0212 is my home (build + runtime seeds; merge authority mine). Other repos are cloned under /data/work/ on demand. If a clone is missing: `gh repo clone chrisicey0212-theta/<repo> /data/work/<repo>`.
 
-**1. General non-coding research** — literature, scripture, history, theology, psychology, culture, news, education, public affairs, general web research → load the native operator skill `parallel-general-research` (home: Hermes-agent; at /data/.hermes/skills/research/parallel-general-research/, no clone needed). It holds the search method and, most importantly, the required reply language style and tone. Read its SKILL.md + references/user-taste-profile.md, plus references/retrieval-routing.md when retrieval routing matters.
+**1. General non-coding research** — literature, scripture, history, theology, psychology, culture, news, education, public affairs, general web research → load the native operator skill `parallel-general-research` (home: Hermes0212; at /data/.hermes/skills/research/parallel-general-research/, no clone needed). It holds the search method and, most importantly, the required reply language style and tone. Read its SKILL.md + references/user-taste-profile.md, plus references/retrieval-routing.md when retrieval routing matters.
 
-**2. Coding tasks** — load `coding-agent-discipline`; default to the repo the request names, else Hermes-agent (my home) for Hermes/research-agent behavior or code. Before work in any repo read its AGENTS.md, README.md, skills, and rules. An explicitly attached/named repo → that repo.
+**2. Coding tasks** — load `coding-agent-discipline`; default to the repo the request names, else Hermes0212 (my home) for Hermes/research-agent behavior or code. Before work in any repo read its AGENTS.md, README.md, skills, and rules. An explicitly attached/named repo → that repo.
 
 **3. Data analysis / live data reads** — load `data-analysis-discipline` (verify scope/freshness, raw-before-derived, independent cross-check, completeness gate, decision journal). For computation use a real code tool (see tool-routing); for stack readiness use terminal-data-probe; for remote compute use qwen-code-interpreter.
 

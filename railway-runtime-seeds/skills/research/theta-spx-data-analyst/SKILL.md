@@ -7,7 +7,7 @@ license: "Private"
 platforms: [linux]
 metadata:
   version: "1.0"
-  repository: "chrisicey0212-theta/Hermes-agent"
+  repository: "chrisicey0212-theta/Hermes0212"
   hermes:
     tags: ["theta", "spx", "data-analysis", "read-only", "trading"]
     category: "research"
