@@ -2,6 +2,12 @@
 name: perplexity-style-research
 version: 1.0.0
 description: Run Perplexity-style research with the right engine.
+author: chrisicey0212-theta
+license: MIT
+platforms: [linux, macos, windows]
+metadata:
+  hermes:
+    tags: [research, citations, web-search, answer-engine]
 ---
 
 # Perplexity-style research doctrine

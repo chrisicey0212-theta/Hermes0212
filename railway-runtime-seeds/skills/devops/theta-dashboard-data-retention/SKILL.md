@@ -4,6 +4,7 @@ description: "Verify dashboard data auto-delete and retention behavior."
 version: "1.0"
 author: "chrisicey0212-theta"
 license: "Private"
+platforms: [linux, macos, windows]
 metadata:
   version: "1.0"
   repository: "chrisicey0212-theta/Theta-dashboard"

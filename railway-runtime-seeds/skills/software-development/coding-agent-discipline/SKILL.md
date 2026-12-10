@@ -4,6 +4,7 @@ description: "Use when coding: verify live, branch+PR, prove specs."
 version: 1.0.0
 author: Hermes Agent
 license: MIT
+platforms: [linux, macos, windows]
 metadata:
   hermes:
     tags: [coding, code-review, verification, pull-request, spec, dual-brain]

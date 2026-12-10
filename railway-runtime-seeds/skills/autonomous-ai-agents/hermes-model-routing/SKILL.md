@@ -4,6 +4,7 @@ description: Retune main/aux/delegation; Qwen, DeepSeek, fallback.
 version: 1.1.0
 author: Hermes Agent
 license: MIT
+platforms: [linux, macos, windows]
 metadata:
   hermes:
     tags: [model-routing, qwen, deepseek, delegation, structured-output, thinking]

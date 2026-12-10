@@ -4,6 +4,7 @@ description: "Use when analyzing data: verify, cross-check, journal."
 version: 1.0.0
 author: Hermes Agent
 license: MIT
+platforms: [linux, macos, windows]
 metadata:
   hermes:
     tags: [data-analysis, verification, cross-check, live-data, calibration]

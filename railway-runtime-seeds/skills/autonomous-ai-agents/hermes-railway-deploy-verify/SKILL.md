@@ -4,6 +4,7 @@ description: Use when vetting a Hermes Railway image build before deploy.
 version: 1
 author: hermes
 license: proprietary
+platforms: [linux]
 metadata:
   hermes:
     tags: [railway, deploy, verify, hermes]

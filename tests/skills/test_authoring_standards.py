@@ -1,7 +1,11 @@
 """CI enforcement of the skill authoring standards (AGENTS.md hardline).
 
-Every bundled (skills/) and optional (optional-skills/) SKILL.md must satisfy
-the programmatically-checkable subset of the authoring standards. Judgment
+Every bundled (skills/), optional (optional-skills/), and Railway recovery
+seed (railway-runtime-seeds/skills/) SKILL.md must satisfy the programmatically-
+checkable subset of the authoring standards. Vendored third-party skills under
+railway-runtime-seeds/skills/qwencloud/ are exempt from the conformance rules
+(fields, tags, description) because that frontmatter is upstream-authored; the
+safety rules (name/dir, related, paths, size, paste-safety) still apply. Judgment
 calls (tier placement, router-skill smell, prose quality) stay with review;
 everything here is mechanical.
 
@@ -18,6 +22,15 @@ import hermes_yaml as yaml
 from agent.skill_utils import SKILL_PROMPT_DESC_LIMIT
 
 REPO = Path(__file__).resolve().parents[2]
+SEED_ROOT = REPO / "railway-runtime-seeds" / "skills"
+
+# Third-party skills vendored under this category ship exactly as their authors
+# wrote them. We do not own their frontmatter, so the conformance rules are
+# exempt; the safety rules (name/dir, related, paths, size, paste-safety) still
+# fail the build.
+VENDOR_ROOTS = (SEED_ROOT / "qwencloud",)
+VENDOR_EXEMPT = frozenset({"fields", "tags", "description"})
+
 MARKETING = re.compile(
     r"\b(powerful|comprehensive|seamless|revolutionary|cutting-edge|state-of-the-art)\b",
     re.IGNORECASE,
@@ -36,10 +49,17 @@ GRANDFATHER: dict[str, set[str]] = {
     # (empty — the Aug 2026 sweep cleared all mechanical violations)
 }
 
+def _is_seed(p: Path) -> bool:
+    return p.is_relative_to(SEED_ROOT)
+
+def _is_vendor(p: Path) -> bool:
+    return any(p.is_relative_to(root) for root in VENDOR_ROOTS)
+
 def _skill_paths():
     return sorted(
         list(REPO.glob("skills/**/SKILL.md"))
         + list(REPO.glob("optional-skills/**/SKILL.md"))
+        + list(SEED_ROOT.glob("**/SKILL.md"))
     )
 
 def _rel(p: Path) -> str:
@@ -48,8 +68,10 @@ def _rel(p: Path) -> str:
 def _params():
     return [pytest.param(p, id=_rel(p)) for p in _skill_paths()]
 
-def _grandfathered(p: Path, rule: str) -> bool:
-    return rule in GRANDFATHER.get(_rel(p), set())
+def _exempt(p: Path, rule: str) -> bool:
+    if rule in GRANDFATHER.get(_rel(p), set()):
+        return True
+    return _is_vendor(p) and rule in VENDOR_EXEMPT
 
 def _frontmatter(p: Path):
     content = p.read_text(encoding="utf-8")
@@ -60,22 +82,24 @@ def _frontmatter(p: Path):
     assert isinstance(fm, dict), f"{_rel(p)}: frontmatter must be a YAML mapping"
     return fm, content
 
-ALL_SKILL_NAMES = None
+_BUNDLED_NAMES: set[str] | None = None
+_SEED_NAMES: set[str] | None = None
 
-def _all_names():
-    global ALL_SKILL_NAMES
-    if ALL_SKILL_NAMES is None:
-        names = set()
-        for p in _skill_paths():
-            names.add(p.parent.name)
-        ALL_SKILL_NAMES = names
-    return ALL_SKILL_NAMES
+def _all_names(*, include_seeds: bool) -> set[str]:
+    global _BUNDLED_NAMES, _SEED_NAMES
+    if _BUNDLED_NAMES is None:
+        paths = _skill_paths()
+        _BUNDLED_NAMES = {p.parent.name for p in paths if not _is_seed(p)}
+        _SEED_NAMES = {p.parent.name for p in paths if _is_seed(p)}
+    assert _BUNDLED_NAMES is not None and _SEED_NAMES is not None
+    return (_BUNDLED_NAMES | _SEED_NAMES) if include_seeds else set(_BUNDLED_NAMES)
 
 def test_at_least_the_expected_population():
     # sanity: the globs actually find the trees (not a count snapshot)
     paths = _skill_paths()
     assert any("optional-skills" in str(p) for p in paths)
     assert any(str(p.parent).startswith(str(REPO / "skills")) for p in paths)
+    assert any(_is_seed(p) for p in paths)
 
 @pytest.mark.parametrize("p", _params())
 def test_required_frontmatter_fields(p):
@@ -85,16 +109,16 @@ def test_required_frontmatter_fields(p):
         for f in ("name", "description", "version", "author", "license", "platforms")
         if f not in fm
     ]
-    if missing and not _grandfathered(p, "fields"):
+    if missing and not _exempt(p, "fields"):
         pytest.fail(f"{_rel(p)}: missing frontmatter fields: {missing}")
     hermes = (fm.get("metadata") or {}).get("hermes") or {}
-    if not (hermes.get("tags") or fm.get("tags")) and not _grandfathered(p, "tags"):
+    if not (hermes.get("tags") or fm.get("tags")) and not _exempt(p, "tags"):
         pytest.fail(f"{_rel(p)}: no tags (metadata.hermes.tags or top-level tags)")
 
 @pytest.mark.parametrize("p", _params())
 def test_name_matches_directory(p):
     fm, _ = _frontmatter(p)
-    if fm.get("name") != p.parent.name and not _grandfathered(p, "name"):
+    if fm.get("name") != p.parent.name and not _exempt(p, "name"):
         pytest.fail(
             f"{_rel(p)}: frontmatter name {fm.get('name')!r} != dir {p.parent.name!r}"
         )
@@ -103,7 +127,7 @@ def test_name_matches_directory(p):
 def test_description_hardline(p):
     fm, _ = _frontmatter(p)
     desc = str(fm.get("description") or "")
-    if _grandfathered(p, "description"):
+    if _exempt(p, "description"):
         return
     # The index's clip width: a shipped description over it would reach the prompt clipped.
     assert len(desc) <= SKILL_PROMPT_DESC_LIMIT, (
@@ -116,23 +140,24 @@ def test_description_hardline(p):
 def test_related_skills_resolve(p):
     fm, _ = _frontmatter(p)
     hermes = (fm.get("metadata") or {}).get("hermes") or {}
+    names = _all_names(include_seeds=_is_seed(p))
     dangling = [
-        rs for rs in (hermes.get("related_skills") or []) if rs not in _all_names()
+        rs for rs in (hermes.get("related_skills") or []) if rs not in names
     ]
-    if dangling and not _grandfathered(p, "related"):
+    if dangling and not _exempt(p, "related"):
         pytest.fail(f"{_rel(p)}: dangling related_skills: {dangling}")
 
 @pytest.mark.parametrize("p", _params())
 def test_no_machine_local_paths(p):
     _, content = _frontmatter(p)
     m = MACHINE_LOCAL.search(content)
-    if m and not _grandfathered(p, "paths"):
+    if m and not _exempt(p, "paths"):
         pytest.fail(f"{_rel(p)}: machine-local path {m.group(0)!r}")
 
 @pytest.mark.parametrize("p", _params())
 def test_size_limit(p):
     _, content = _frontmatter(p)
-    if len(content) > 100_000 and not _grandfathered(p, "size"):
+    if len(content) > 100_000 and not _exempt(p, "size"):
         pytest.fail(
             f"{_rel(p)}: {len(content)} chars > 100k — split into references/"
         )

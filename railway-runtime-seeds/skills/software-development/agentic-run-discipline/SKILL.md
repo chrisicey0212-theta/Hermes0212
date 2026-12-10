@@ -4,6 +4,7 @@ description: "Use when running long autonomous work: ETA, scope, proof."
 version: 1
 author: Hermes Agent
 license: proprietary
+platforms: [linux, macos, windows]
 metadata:
   hermes:
     tags: [agentic, discipline, eta, scope, verification]

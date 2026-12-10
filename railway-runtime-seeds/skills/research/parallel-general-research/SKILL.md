@@ -4,6 +4,7 @@ description: "News/research reports, citations, 中文 tone rules."
 version: 1.0.0
 author: chrisicey0212-theta
 license: MIT
+platforms: [linux, macos, windows]
 metadata:
   hermes:
     tags: [research, parallel, citations, tone, bible, theology, news]

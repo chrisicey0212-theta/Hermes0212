@@ -4,6 +4,7 @@ description: Use when choosing tools. Full inventory + routing rules.
 version: 1.0.0
 author: Hermes Agent
 license: MIT
+platforms: [linux, macos, windows]
 metadata:
   hermes:
     tags: [tools, routing, mcp, inventory]

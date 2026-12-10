@@ -4,6 +4,7 @@ description: Use when web work needs Firecrawl. Setup + path routing.
 version: 1.1.0
 author: Firecrawl (adapted for Hermes)
 license: MIT
+platforms: [linux, macos, windows]
 metadata:
   hermes:
     tags: [firecrawl, scraping, search, web, mcp, alexandria]

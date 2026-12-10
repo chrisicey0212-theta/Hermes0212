@@ -4,6 +4,7 @@ description: Use when asked to generate an image from text (Token Plan).
 version: 1.0.0
 author: Hermes Agent
 license: MIT
+platforms: [linux, macos, windows]
 metadata:
   hermes:
     tags: [image, text-to-image, qwen, token-plan, media]
