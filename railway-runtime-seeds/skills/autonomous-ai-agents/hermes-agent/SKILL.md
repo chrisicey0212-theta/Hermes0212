@@ -102,7 +102,8 @@ Profiles use `~/.hermes/profiles/<name>/` with the same layout. When a profile i
 | Delegation, cron, curator, kanban | `references/background-systems.md` |
 | `hermes project` workspaces, multi-folder projects, desktop sidebar groups | `references/projects-and-folders.md` |
 | MCP servers (add, catalog, `hermes mcp`) | `references/native-mcp.md` |
-| Install an external / third-party Agent Skills package (vendor `skills.md`, agentskills.io, `npx skills add`) | `references/installing-external-skills.md` |
+| Install an external / third-party Agent Skills package (vendor `skills.md`, agentskills.io, `npx skills add`) | references/installing-external-skills.md |
+| Maintain/organise the agent's OWN skill library — fix broken skill script paths, align frontmatter to the ≤60 authoring standard, mirror repo↔live, respect vendor-skill locks | references/skill-library-maintenance.md |
 | Webhook routes and event-driven runs | `references/webhooks.md` |
 | A custom theme/skin ("synthwave theme", "change the gold ●") | `references/themes.md` + `templates/skin.yaml` |
 | A desktop app UI element (pane, widget, ⌘K command, page) | `references/desktop-plugins.md` + `templates/plugin.js` |
@@ -112,7 +113,7 @@ Profiles use `~/.hermes/profiles/<name>/` with the same layout. When a profile i
 | Debugging: voice, tools missing, gateway, aux models | `references/troubleshooting.md` |
 | "Which host is this?" — Railway/Docker/Fly identity, persistent volume, deploy URL | `references/hosted-deployments.md` |
 | Cleaning up / deleting files on the volume — agent runtime vs user repo copies, verify `.git` remotes, don't delete plugins | `references/volume-cleanup-audit.md` |
-| Generalizing a profile to drop one domain's procedures, or mirroring skill/SOUL/memory changes into a sibling profile | `references/profile-generalization-and-mirroring.md` |
+| Generalizing a profile to drop one domain's procedures, or mirroring skill/SOUL/memory changes into a sibling profile; or mirroring a SOUL change into the repo runtime seed so it survives redeploys | `references/profile-generalization-and-mirroring.md` |
 | SOUL.md vs memory — identity/personality/values vs factual notes; what belongs where; official guidance | `references/soul-and-memory.md` |
 | Contributing code: adding tools, slash commands, tests | `references/contributor-guide.md` |
 | delegate_task "capped at N" reports | `references/delegate-task-concurrency-diagnosis.md` |

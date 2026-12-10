@@ -54,6 +54,7 @@ Any coding task: designing, reviewing, verifying, or shipping a change to a code
 
 ## 8. Push & transport fallbacks
 - When git-over-https fails (no gh, credential prompts), push via the REST Git Data API (blobs -> tree -> commit -> ref) reading the token at runtime, never echoing it.
+- For token-bearing git (fetch/push) from the tool environment, run it in `execute_code` with Python subprocess and `git -c http.extraheader="Authorization: Basic <base64 of x-access-token:TOKEN>"` — the token stays out of the URL and out of the log. Do NOT build the same in inline bash: a nested `$(...)` that reads the token via an inline Python one-liner mangles quoting and dies before git runs. Mask the token in any captured stderr before printing.
 - Long background jobs: deliver completion via a watchdog, not a blocking wait. See agentic-run-discipline / hermes-agent.
 
 ## 9. Verify live config & defaults (retention / lifecycle pattern)

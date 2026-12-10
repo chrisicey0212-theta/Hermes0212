@@ -64,6 +64,12 @@ When a task needs several sources studied — 3+ doc pages, repos, providers, sp
 - Report the measured numbers (chars/words/lines, tool calls fired), not adjectives. "~3x" is
   a claim to compute, not to estimate.
 
+## 6. Recap visuals: external anchors, vision-checked (only when asked)
+- Asked to chart or timeline a past run, rebuild times from external ground truth (GitHub `created_at`/`merged_at`, Railway deploy timestamps, git log) — chat session-DB message timestamps are processing-time and can be out of order vs message IDs; use them only to sequence conversational beats, never as axis anchors.
+- Render a dark-theme phase timeline; alternate labels above/below the axis in two tiers per side so same-side boxes never collide; run `vision_analyze` on the PNG and fix overlaps/clipping before sending.
+- Deliver on Telegram with a `MEDIA:` path and a 1–2 line caption — the image carries the detail. Only when Chris asks: his default is text and links, no unsolicited images.
+See `references/run-recap-charts.md` for the full recipe; starter: `templates/phase-timeline.py`.
+
 ## Sources
 - sno-ai/sno-station-skills (MIT): agentic-time-estimate, owner-intent-audit, less-is-more, handoff.
 - rlaope/oh-my-hermes (MIT): evidence-before-done gates, per-lane model chains.

@@ -37,3 +37,13 @@ The active profile is yours to fix. A sibling profile backs a different session 
 ## New general skills: wire all four routing surfaces
 
 When splitting a domain skill into general ones, write them class-level (procedure + pitfalls, no domain specifics). Then add each to ALL four routing surfaces or it stays undiscoverable: the `SOUL.md` capability bullets, the `SOUL.md` request-routing rule, the `related_skills:` of sibling skills, and the `memories/` topic index.
+
+## Mirroring a SOUL change into the repo runtime seed (durability)
+
+Editing the live `$HERMES_HOME/SOUL.md` changes the running persona immediately, but a redeploy/boot seed-sync can re-apply the repo copy and drop the edit. This deployment keeps three SOUL copies — put a persona rule in the two that carry customizations, never the generic one:
+
+- `$HERMES_HOME/SOUL.md` — live, operative (deployment-customized). Patch here for immediate effect; it is what the running session uses.
+- `<home-repo>/railway-runtime-seeds/SOUL.md` — the runtime seed applied at build/boot; it mirrors the live customizations. Patch the SAME section here on a branch and ship via PR so it survives redeploys.
+- `<home-repo>/SOUL.md` and `<home-repo>/docker/SOUL.md` — generic upstream default (short, no deployment routing). Leave untouched; never paste customizations here.
+
+Verify the remote `main` actually carries the section before calling it durable, then fast-forward local `main`. Mirror the exact section, and keep the live file's current deployment facts (e.g. the home-repo name) rather than reverting them to the seed's older wording — the live and seed drift, and a blind copy either way reverts one.

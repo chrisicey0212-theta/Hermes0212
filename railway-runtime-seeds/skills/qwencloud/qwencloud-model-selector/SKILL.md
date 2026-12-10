@@ -149,6 +149,37 @@ For a Token Plan key, also read the Token Plan catalog linked above and restrict
 > **Degradation**: If this skill is not loaded, each execution skill loads its default from CDN and
 > falls back to its bundled configuration. This protocol is purely additive and never blocks execution.
 
+## Capability positioning (cross-lab, Token Plan)
+
+The Token Plan allowlist gives IDs, not capability ranks. When the user asks which plan models are
+top-tier, or how a plan model compares to a non-plan model (Claude, GPT), read
+[references/token-plan-tier-map.md](references/token-plan-tier-map.md) first and refresh with a web
+search — the map is a dated snapshot, not live data.
+
+Rules that hold every time:
+
+- **Claude/GPT/Gemini are NOT on Token Plan** (exact-string allowlist). The plan's frontier is
+  `qwen4-max` ≈ `glm-5.4` (AA Intelligence Index 43/42). Never imply a non-allowlisted model is
+  reachable through an `sk-sp-` key.
+- **Rank from independent aggregates** (Artificial Analysis, benchlm.ai, benchleader.com,
+  llmbenchmark.ai) **plus real-usage data** (OpenRouter session-cost posts, bito.ai, kodus.io) —
+  never from one vendor's launch chart alone.
+- **Release date ≠ capability across labs.** An older flagship from another lab can outrank a newer
+  Qwen/DeepSeek flagship (a September Claude beat a November Qwen4-Max on aggregate indices). If the
+  user argues "mine is newer", answer with head-to-head index numbers, not dates — and state plainly
+  where the newer model still wins (scoped coding, automation, cost).
+- **Compare at named effort settings.** A 1–2 point AA gap measured at different effort levels or
+  index versions is a tie, not a lead (43 vs 42 = tied).
+- **Explain low scores by index composition, not vibes.** The AA Intelligence Index is 4 weighted
+  categories × 25%: Knowledge Work (AA-Briefcase 15, AutomationBench 5, GDP.pdf 5), Coding
+  (FrontierCode 15, Terminal-Bench 10), Science (Terminal-Bench-Science 15, CritPt 10), General
+  (AA-Omniscience 15 — 10 accuracy + 5 non-hallucination — and HLE-Diamond 10). Check which
+  component drags the score before calling a model "weak".
+- **Low index ≠ bad model for its job.** A speed/price-optimized model (small active-parameter MoE)
+  is scored on a breadth exam it deliberately trades away. Say where it wins (well-specified coding,
+  code review recall, cost) before where it loses, and name the axis (frontier science, expert
+  knowledge, hallucination) — otherwise the comparison reads as a dunk, not an analysis.
+
 ## CLI Quick Reference
 
 > **Auth required.** All `models` and `usage` commands need an active **CLI session** (browser
