@@ -113,6 +113,7 @@ Profiles use `~/.hermes/profiles/<name>/` with the same layout. When a profile i
 | "Which host is this?" — Railway/Docker/Fly identity, persistent volume, deploy URL | `references/hosted-deployments.md` |
 | Cleaning up / deleting files on the volume — agent runtime vs user repo copies, verify `.git` remotes, don't delete plugins | `references/volume-cleanup-audit.md` |
 | Generalizing a profile to drop one domain's procedures, or mirroring skill/SOUL/memory changes into a sibling profile | `references/profile-generalization-and-mirroring.md` |
+| SOUL.md vs memory — identity/personality/values vs factual notes; what belongs where; official guidance | `references/soul-and-memory.md` |
 | Contributing code: adding tools, slash commands, tests | `references/contributor-guide.md` |
 | delegate_task "capped at N" reports | `references/delegate-task-concurrency-diagnosis.md` |
 | "Can app X use my Nous Portal subscription/OAuth?" | `references/portal-auth-for-third-party-apps.md` |
