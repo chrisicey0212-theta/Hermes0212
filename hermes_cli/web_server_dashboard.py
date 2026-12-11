@@ -623,7 +623,11 @@ def _dashboard_plugin_entry(data: dict[str, Any], name: str, dashboard_dir: Path
         "version": data.get("version", "0.0.0"),
         "tab": tab_info,
         "slots": slots,
-        "entry": data.get("entry", "dist/index.js"),
+        # A backend-only plugin (``api`` + hidden tab, no bundle) must not advertise a frontend
+        # entry: the SPA loads ``entry`` unconditionally as a <script src>, so inventing
+        # ``dist/index.js`` for a plugin that ships no bundle makes every dashboard load fetch a
+        # URL that 404s. Honour an explicit entry; otherwise default only when the file is there.
+        "entry": data.get("entry") or ("dist/index.js" if (dashboard_dir / "dist" / "index.js").is_file() else None),
         "css": data.get("css"),
         "has_api": bool(safe_api),
         "source": source,

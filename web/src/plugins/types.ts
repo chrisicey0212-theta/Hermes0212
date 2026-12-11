@@ -19,7 +19,8 @@ export interface PluginManifest {
   };
   /** Declared for discovery; actual slots use registerSlot in the plugin bundle. */
   slots?: string[];
-  entry: string;
+  /** Frontend bundle path, or null for a backend-only plugin (api + hidden tab, no bundle). */
+  entry?: string | null;
   css?: string | null;
   has_api: boolean;
   /**

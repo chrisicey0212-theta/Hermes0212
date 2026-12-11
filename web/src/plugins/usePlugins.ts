@@ -181,6 +181,10 @@ export function usePlugins(selectedProfile: string) {
         }
       }
 
+      // Backend-only plugins (api + hidden tab) ship no bundle and report no entry.
+      // Loading one anyway fetches a URL that 404s on every dashboard load.
+      if (!manifest.entry) continue;
+
       // Load JS bundle. In dev, cache-bust so Vite HMR can clear the
       // in-memory registry while the browser would otherwise never
       // re-execute a previously cached <script> URL.
