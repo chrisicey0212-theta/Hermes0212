@@ -1176,8 +1176,9 @@ def build_hermes_env() -> dict[str, str]:
 def build_dashboard_env() -> dict[str, str]:
     """Build the dashboard env with a token stable across in-container respawns.
 
-    Keep this dashboard-only: the gateway neither needs nor should inherit the
-    browser's loopback session credential. An inbound Railway/.env value is
+    Keep this dashboard-only: the gateway inherits the browser's loopback
+    session credential only when it serves the Webapp itself (see
+    _WEBAPP_BRIDGE_TOKEN), and never otherwise. An inbound Railway/.env value is
     intentionally overwritten; this wrapper owns both ends of that trust
     boundary, and `_sanitize_env_file()` prevents Hermes' override=True dotenv
     load from replacing it after spawn.
@@ -2665,6 +2666,25 @@ async def _get_hermes_session_token() -> str:
     return match.group(1) if match else ""
 
 
+def _server_to_server_auth(token: str, session: dict[str, str]) -> dict[str, str]:
+    """Headers for a loopback call this wrapper makes on its own behalf.
+
+    The token header authenticates an ungated dashboard, the session cookies a
+    gated one — each call carries its own credentials, never the browser's.
+
+    Under the Webapp bridge the deployment token IS the credential: the gate
+    consults X-Hermes-Session-Token only when no session cookie is present
+    (hermes_cli/dashboard_auth/middleware.py:355), so we send it alone — any
+    HermesSession cookie beside it would outrank and shadow it.
+    """
+    if _WEBAPP_BRIDGE_TOKEN:
+        return {_SESSION_TOKEN_HEADER: _WEBAPP_BRIDGE_TOKEN}
+    headers = {_SESSION_TOKEN_HEADER: token} if token else {}
+    if session:
+        headers["cookie"] = "; ".join(f"{k}={v}" for k, v in session.items())
+    return headers
+
+
 async def set_active_model_via_hermes(
     provider_id: str, model: str, *, base_url: str = "", api_key: str = ""
 ) -> str | None:
@@ -2715,9 +2735,7 @@ async def set_active_model_via_hermes(
         The token header authenticates an ungated dashboard, the session cookies
         a gated one. This template-to-dashboard call carries its own credentials.
         """
-        headers = {_SESSION_TOKEN_HEADER: session_token} if session_token else {}
-        if session:
-            headers["cookie"] = "; ".join(f"{k}={v}" for k, v in session.items())
+        headers = _server_to_server_auth(session_token, session)
         return await client.post(
             f"{HERMES_DASHBOARD_URL}/api/model/set",
             params={"profile": "default"},
@@ -2780,9 +2798,7 @@ async def _codex_api(method: str, path: str, *, params: dict | None = None) -> d
         token = await _get_hermes_session_token()
 
         async def send(session):
-            headers = {_SESSION_TOKEN_HEADER: token} if token else {}
-            if session:
-                headers["cookie"] = "; ".join(f"{k}={v}" for k, v in session.items())
+            headers = _server_to_server_auth(token, session)
             return await get_http_client().request(
                 method, f"{HERMES_DASHBOARD_URL}{path}", headers=headers,
                 params={**(params or {}), "profile": "default"}, timeout=httpx.Timeout(25.0),
@@ -3450,9 +3466,7 @@ async def _native_gateway_action_busy(gateway_pid: int | None) -> str | None:
     token = await _get_hermes_session_token()
 
     async def fetch(name: str, session: dict[str, str]) -> httpx.Response:
-        headers = {_SESSION_TOKEN_HEADER: token} if token else {}
-        if session:
-            headers["cookie"] = "; ".join(f"{key}={value}" for key, value in session.items())
+        headers = _server_to_server_auth(token, session)
         return await client.get(
             f"{HERMES_DASHBOARD_URL}/api/actions/{name}/status?lines=1",
             headers=headers, timeout=httpx.Timeout(3.0, connect=0.5),
@@ -5121,6 +5135,22 @@ def _merge_session_cookie(header: str | None, session: dict[str, str]) -> str:
     return "; ".join(kept)
 
 
+def _dashboard_cookie_header(header: str | None, session: dict[str, str]) -> str:
+    """Cookie header to send upstream for one proxied request.
+
+    Normally: strip the browser's hermes session cookies, inject the ones we
+    hold. Under the Webapp bridge we keep stripping them but inject nothing —
+    the gate consults X-Hermes-Session-Token ONLY when no session cookie is
+    present (hermes_cli/dashboard_auth/middleware.py:355), and _merge_session_cookie
+    runs on every proxied request, so a HermesSession cookie here would shadow
+    the header and put the browser's request back on the cookie family it can
+    never hold. The header is the single credential in that mode.
+    """
+    if _WEBAPP_BRIDGE_TOKEN:
+        return _merge_session_cookie(header, {})
+    return _merge_session_cookie(header, session)
+
+
 def _needs_dashboard_login(status: int, location: str) -> bool:
     """True when hermes is telling us the injected session is not (or no longer) valid."""
     if status == 401:
@@ -5192,16 +5222,16 @@ async def _proxy_to_dashboard(request: Request) -> Response:
 
     async def send(session: dict[str, str]) -> httpx.Response:
         headers = dict(req_headers)
-        merged = _merge_session_cookie(headers.pop("cookie", None), session)
+        merged = _dashboard_cookie_header(headers.pop("cookie", None), session)
         if merged:
             headers["cookie"] = merged
         # Webapp auth bridge: the gate consults this header only when the request
-        # carries no hermes session cookie, and verifies it against the
-        # 'session-token' provider the gateway child registered from the same
-        # token. No-op on the dashboard path — the latch is only ever set when
-        # the gateway owns the dashboard port. Drop any inbound copy first:
-        # Starlette lowercases header names, so assigning ours alongside one
-        # would send both values and the gateway reads the first.
+        # carries no hermes session cookie (which is why _dashboard_cookie_header
+        # adds none), and verifies it against the 'session-token' provider the
+        # gateway child registered from the same token. No-op on the dashboard
+        # path — the latch is only ever set when the gateway owns the dashboard
+        # port. Drop any inbound copy first: Starlette lowercases header names,
+        # so assigning ours alongside one would send both values.
         if _WEBAPP_BRIDGE_TOKEN:
             headers.pop(_SESSION_TOKEN_HEADER.lower(), None)
             headers[_SESSION_TOKEN_HEADER] = _WEBAPP_BRIDGE_TOKEN
@@ -5530,7 +5560,44 @@ async def lifespan(app):
 #   * Upstream: hermes's own ?token=<_SESSION_TOKEN> query param. The SPA
 #     fetches that token via /api/auth/session-token and includes it in the
 #     WS URL, so we just forward path + query verbatim.
-PROXIED_WS_PATHS = ("/api/pty", "/api/ws", "/api/events", "/api/console", "/api/plugins/*")
+PROXIED_WS_PATHS = (
+    "/api/pty", "/api/ws", "/api/events", "/api/console", "/api/plugins/*",
+    # Webapp-only sockets (they exist on the gateway-served Webapp; the
+    # dashboard SPA never dials them). Missing these meant Starlette answered
+    # 403 at our edge and the Webapp retried in a loop:
+    #   /api/host-terminal              hermes_cli/web_routers/webapp.py:44
+    #   /api/audio/speak-stream         hermes_cli/web_routers/audio.py:610
+    #   /api/audio/transcribe-stream    hermes_cli/web_routers/audio.py:527
+    #   /api/display/ws                 hermes_cli/web_routers/display.py:76
+    #   /api/relay/{id}/{path}          hermes_cli/web_routers/webapp_relay_proxy.py:403
+    # (/api/audio/speak and /api/audio/transcribe are HTTP POSTs — audio.py:298,89 —
+    # and already proxy through the catch-all HTTP route.)
+    "/api/host-terminal", "/api/audio/*", "/api/display/ws", "/api/relay/*",
+)
+
+# Sockets that open by one-use TICKET only — host-terminal, relay and plugin
+# sockets (OWN_TICKET_SOCKETS, hermes_cli/web_session_sockets.py:54;
+# hermes_cli/web_server_chat.py:248-251). A ?token= in their query buys nothing;
+# for /api/relay/ it is actively poisonous, because a relayed plugin socket is
+# refused outright when ticket, token or relay_ticket is in the query
+# (hermes_cli/web_routers/webapp_relay_proxy.py:70,369-370).
+_WS_BRIDGE_TOKEN_EXCLUDED_PREFIXES = ("/api/relay/",)
+
+
+def _ws_bridge_query(path: str, query: str) -> str:
+    """Upstream query string for one proxied socket, bridge token appended last.
+
+    Appended LAST on purpose: QueryParams resolves a duplicate key to the last
+    value (Starlette 1.9.0 datastructures.py:296 builds its dict straight from
+    the item list, so the last pair wins), which makes the bridge token
+    authoritative even when the client sent one — mirroring the HTTP leg, which
+    overwrites the inbound header. Relay paths get no token at all.
+    """
+    if not _WEBAPP_BRIDGE_TOKEN or path.startswith(_WS_BRIDGE_TOKEN_EXCLUDED_PREFIXES):
+        return query
+    token_qs = f"token={_url_quote(_WEBAPP_BRIDGE_TOKEN, safe='')}"
+    return f"{query}&{token_qs}" if query else token_qs
+
 
 # Mirrors hermes' own ws_max_size (v2026.8.3, web_server.py:362) so this proxy
 # is never the narrow end. Our hops default lower — 1 MiB inbound from hermes,
@@ -5631,33 +5698,50 @@ async def ws_proxy(websocket: WebSocket) -> None:
         await websocket.close(code=4401)
         return
 
-    # 2. Build upstream URL preserving the SPA's path + query (the query
-    #    contains the hermes session token + channel id).
+    # 2. Build upstream URL preserving the SPA's path + query (for the
+    #    dashboard, that query carries the hermes session token + channel id).
     path = websocket.url.path
-    qs = websocket.url.query
-    if _WEBAPP_BRIDGE_TOKEN:
-        # Webapp auth bridge, socket leg. ?token=, not a header: the Webapp's
-        # upgrade gate (hermes_cli/web_server_chat.py `_ws_auth_reason`) reads
-        # credentials from the query — ?ticket=, then ?token= — plus a fixed few
-        # headers, and X-Hermes-Session-Token is not among them; the dashboard
-        # auth gate itself is an @app.middleware("http") (hermes_cli/web_server.py:463)
-        # that Starlette never runs for a WebSocket scope, so a header on this
-        # leg would be inert. ?token= is verified by verify_bearer ->
-        # webapp_sign_in.access_token_works_alone -> _is_deployment_token
-        # (hermes_cli/webapp_sign_in.py:138), the deployment token's documented
-        # socket credential, and needs no websockets-version-dependent kwarg
-        # (additional_headers vs extra_headers). Appended last so a token the
-        # client already sent keeps priority (QueryParams.get reads the first);
-        # ticket dials are unaffected because the gate redeems ?ticket= first.
-        token_qs = f"token={_url_quote(_WEBAPP_BRIDGE_TOKEN, safe='')}"
-        qs = f"{qs}&{token_qs}" if qs else token_qs
+    # Webapp auth bridge, socket leg: ?token=, not a header. The Webapp's
+    # upgrade gate (hermes_cli/web_server_chat.py `_ws_auth_reason`) reads
+    # credentials from the query — ?ticket=, then ?token= — plus a fixed few
+    # headers, and X-Hermes-Session-Token is not among them; the dashboard auth
+    # gate itself is an @app.middleware("http") (hermes_cli/web_server.py:463)
+    # that Starlette never runs for a WebSocket scope, so a header on this leg
+    # would be inert. ?token= is verified by verify_bearer ->
+    # webapp_sign_in.access_token_works_alone -> _is_deployment_token
+    # (hermes_cli/webapp_sign_in.py:138), the deployment token's documented
+    # socket credential, and needs no websockets-version-dependent kwarg
+    # (additional_headers vs extra_headers).
+    #
+    # This token is what actually admits the browser's /api/ws socket. The
+    # Webapp client does NOT leave ?ticket= in the URL: it moves its one-use
+    # ticket into Sec-WebSocket-Protocol (apps/desktop/src/api/canonical-
+    # protocol.ts:15-21), and we forward subprotocols upstream (step 2b), so the
+    # gate finds no query ticket to redeem and falls through to ?token=.
+    # Relay sockets are exempt: a relayed plugin socket is refused when ticket,
+    # token or relay_ticket is in the query
+    # (hermes_cli/web_routers/webapp_relay_proxy.py:70,369-370), and those
+    # sockets open by subprotocol ticket alone.
+    qs = _ws_bridge_query(path, websocket.url.query)
     upstream_url = f"ws://{HERMES_DASHBOARD_HOST}:{HERMES_DASHBOARD_PORT}{path}"
     if qs:
         upstream_url = f"{upstream_url}?{qs}"
 
+    # 2b. Subprotocols. The Webapp authenticates plugin sockets with a scoped
+    #     ticket carried in Sec-WebSocket-Protocol
+    #     (hermes_cli/web_server_dashboard.py:1151-1155;
+    #     apps/desktop/src/lib/browser-plugin-ws.ts:27), and its gateway client
+    #     carries the /api/ws ticket the same way. Dropping the offer made every
+    #     such upgrade credential-less — and, on accept, cost the browser its
+    #     profile binding. Forward the browser's offer and echo whatever
+    #     upstream negotiated. An empty offer is passed as None, which is what
+    #     both websockets and Starlette mean by "no subprotocol".
+    offered = list(websocket.scope.get("subprotocols") or [])
+
     try:
         upstream = await websockets.connect(
             upstream_url,
+            subprotocols=offered or None,
             open_timeout=5,
             # No keepalive on the loopback hop. hermes v2026.7.20 disabled its
             # own side for a loopback bind (uvicorn ws_ping_interval/timeout
@@ -5690,8 +5774,11 @@ async def ws_proxy(websocket: WebSocket) -> None:
         await websocket.close(code=1011)
         return
 
-    # 3. Both sides ready — accept and start pumping.
-    await websocket.accept()
+    # 3. Both sides ready — accept and start pumping. Echo the subprotocol the
+    #    upstream negotiated (None when none), so the browser's ticket-bound
+    #    socket keeps the protocol it asked for. With no offer this is the same
+    #    no-subprotocol accept as before.
+    await websocket.accept(subprotocol=upstream.subprotocol)
 
     pump_in = asyncio.create_task(_ws_pump_client_to_upstream(websocket, upstream))
     pump_out = asyncio.create_task(_ws_pump_upstream_to_client(upstream, websocket))
@@ -5802,6 +5889,13 @@ routes = [
     # (e.g. kanban's /api/plugins/kanban/events). Prefix-matched so new plugin
     # WS endpoints in future hermes releases proxy without re-touching this list.
     WebSocketRoute("/api/plugins/{path:path}",  ws_proxy),
+    # Webapp-only sockets (Webapp served by the gateway). Prefix routes cover
+    # the audio streams and the relay's {connection_id}/{path:path} tail.
+    # See the PROXIED_WS_PATHS block above for the upstream route each mirrors.
+    WebSocketRoute("/api/host-terminal",        ws_proxy),
+    WebSocketRoute("/api/audio/{path:path}",    ws_proxy),
+    WebSocketRoute("/api/display/ws",           ws_proxy),
+    WebSocketRoute("/api/relay/{path:path}",    ws_proxy),
 
     # Root: redirect to /setup if unconfigured, otherwise proxy the dashboard.
     Route("/",                                  route_root,          methods=ANY_METHOD),
