@@ -239,6 +239,33 @@ HERMES_DASHBOARD_HOST = "127.0.0.1"
 HERMES_DASHBOARD_PORT = int(os.environ.get("HERMES_DASHBOARD_PORT", "9119"))
 HERMES_DASHBOARD_URL = f"http://{HERMES_DASHBOARD_HOST}:{HERMES_DASHBOARD_PORT}"
 
+
+def webapp_owns_dashboard_port() -> bool:
+    """True when the gateway's Webapp listener owns the port this wrapper would
+    otherwise hand to a standalone `hermes dashboard` child.
+
+    Upstream deprecated the dashboard in favour of the gateway-served Webapp (the
+    browser-hosted Desktop). With `webapp.enabled: true` the gateway binds
+    `webapp.port` itself, so spawning the dashboard child too would collide on the
+    port (EADDRINUSE) and the supervisor would respawn-loop while every proxied page
+    503s. Read the same config the gateway reads so the two can never disagree.
+
+    Rollback is one switch: set `webapp.enabled: false` in config.yaml. That returns
+    the port to the dashboard child here AND stops the gateway claiming it.
+    """
+    try:
+        import hermes_yaml as yaml
+        cfg = Path(HERMES_HOME) / "config.yaml"
+        block = (yaml.safe_load(cfg.read_text(encoding="utf-8")) or {}).get("webapp") or {}
+        if block.get("enabled") is not True:
+            return False
+        port = block.get("port", 9120)
+        return int(port) == HERMES_DASHBOARD_PORT
+    except Exception:
+        # Unreadable/malformed config reads as off, exactly as the gateway's own
+        # webapp_settings() does — never strand the UI on a parse error.
+        return False
+
 # Header hermes' own SPA uses to present its per-process session token
 # (hermes_cli/web_server.py's _SESSION_HEADER_NAME) — see
 # set_active_model_via_hermes()/_get_hermes_session_token() for why our own
@@ -2441,6 +2468,15 @@ class Dashboard:
 
     async def start(self):
         if self.proc and self.proc.returncode is None:
+            return True
+        if webapp_owns_dashboard_port():
+            # The gateway serves the Webapp on this port; a dashboard child here
+            # would fight it for the bind. Report healthy so every call site and
+            # the proxy's readiness check treat the surface as served.
+            if not self._maintenance_stopped:
+                print(f"[dashboard] not spawned: gateway Webapp owns {HERMES_DASHBOARD_URL} "
+                      f"(webapp.enabled). Rollback: webapp.enabled: false", flush=True)
+                self._maintenance_stopped = True
             return True
         try:
             self.proc = await asyncio.create_subprocess_exec(

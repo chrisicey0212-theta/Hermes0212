@@ -1134,6 +1134,17 @@ agent:
 # =============================================================================
 # Gateway Lifecycle
 # =============================================================================
+# The gateway serves the browser UI: the Webapp (browser-hosted Hermes Desktop).
+# Upstream deprecated the standalone `hermes dashboard`; this is its replacement.
+# The gateway binds this port itself, so server.py must NOT also spawn a dashboard
+# child on it (webapp_owns_dashboard_port() reads this same block).
+# Rollback: set enabled: false — the port returns to the dashboard child.
+webapp:
+  enabled: true
+  host: 127.0.0.1
+  port: 9119
+  public_url: https://hermes-agent-production-894b1116.up.railway.app
+
 gateway:
   unmanaged_idle_exit_seconds: 600
   signal_interrupt_grace_timeout: 1
