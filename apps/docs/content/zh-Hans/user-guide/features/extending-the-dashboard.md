@@ -460,7 +460,7 @@ mkdir -p ~/.hermes/plugins/my-plugin/dashboard/dist
 | `tab.override` | 否 | 设置为内置路由路径（`"/"`、`"/sessions"`、`"/config"` 等）以**替换**该页面，而非添加新标签页。参见[替换内置页面](#replacing-built-in-pages-taboverride)。 |
 | `tab.hidden` | 否 | 为 true 时，注册组件和所有插槽，但不向导航添加标签页。用于仅插槽插件。参见[仅插槽插件](#slot-only-plugins-tabhidden)。 |
 | `slots` | 否 | 此插件填充的命名 shell 插槽。**仅作文档说明**——实际注册通过 JS bundle 中的 `registerSlot()` 完成。在此列出插槽可使发现界面更具信息量。 |
-| `entry` | 是 | 相对于 `dashboard/` 的 JS bundle 路径。默认为 `dist/index.js`。 |
+| `entry` | 否 | 相对于 `dashboard/` 的 JS bundle 路径。省略时，仅在 `dist/index.js` **确实存在**的情况下才默认为该路径；纯后端插件（只有 `api`、没有 bundle）不会得到 entry，仪表盘也不会为它加载脚本。设为 `""` 可明确表示该插件不提供 bundle。显式填写的路径会原样生效，因此指向未随插件发布的文件会导致每次加载仪表盘都出现 404。 |
 | `css` | 否 | 以 `<link>` 标签注入的 CSS 文件路径。 |
 | `api` | 否 | 包含 FastAPI 路由的 Python 文件路径。挂载在 `/api/plugins/<name>/`。 |
 

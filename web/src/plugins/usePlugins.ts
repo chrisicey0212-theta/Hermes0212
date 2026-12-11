@@ -256,8 +256,11 @@ export function usePlugins(selectedProfile: string) {
         }
       }
       setPlugins(resolved);
-      // If all plugins registered, stop loading early.
-      if (resolved.length === manifests.length && manifests.length > 0) {
+      // If every plugin that HAS a bundle registered, stop loading early. Backend-only
+      // plugins (no entry) never register a component, so counting them here made any
+      // dashboard containing one always burn the full 2s safety timeout.
+      const bundleCount = manifests.filter((m) => !!m.entry).length;
+      if (manifests.length > 0 && resolved.length >= bundleCount) {
         setState(settled(owner));
       }
     }

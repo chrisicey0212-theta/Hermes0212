@@ -37,3 +37,20 @@ def test_explicit_entry_is_honoured_even_when_the_file_is_absent(tmp_path):
 def test_empty_string_entry_does_not_resurrect_the_default(tmp_path):
     entry = _dashboard_plugin_entry(_manifest(entry=""), "backend-only", tmp_path, "user")
     assert entry["entry"] is None
+
+
+def test_explicit_empty_entry_wins_even_when_a_bundle_is_on_disk(tmp_path):
+    """Presence, not truthiness: an author who wrote entry="" disabled the bundle, and a
+    stray dist/index.js must not silently re-enable it."""
+    (tmp_path / "dist").mkdir()
+    (tmp_path / "dist" / "index.js").write_text("// stray bundle\n")
+    entry = _dashboard_plugin_entry(_manifest(entry=""), "backend-only", tmp_path, "user")
+    assert entry["entry"] is None
+
+
+def test_absent_entry_with_a_bundle_on_disk_still_defaults(tmp_path):
+    """The implicit default is existence-gated, so a shipped bundle is picked up."""
+    (tmp_path / "dist").mkdir()
+    (tmp_path / "dist" / "index.js").write_text("// bundle\n")
+    entry = _dashboard_plugin_entry({"name": "backend-only", "api": "plugin_api.py"}, "backend-only", tmp_path, "user")
+    assert entry["entry"] == "dist/index.js"

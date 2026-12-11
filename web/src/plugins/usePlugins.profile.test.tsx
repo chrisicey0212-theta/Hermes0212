@@ -32,7 +32,7 @@ import { getSlotEntries } from "./slots";
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT =
   true;
 
-function manifest(name: string, entry: string, css?: string): PluginManifest {
+function manifest(name: string, entry: string | null, css?: string): PluginManifest {
   return {
     name,
     label: name,
@@ -168,5 +168,25 @@ describe("usePlugins across a profile switch", () => {
     expect(latest.manifests).toEqual([]);
     await show("beta");
     expect(latest.manifests.map((m) => m.name)).toEqual(["cached"]);
+  });
+
+  it("injects no script for a backend-only plugin and settles without the safety timeout", async () => {
+    // A plugin with only a backend api ships no bundle: requesting one 404s on every load,
+    // and counting it in the loading budget made the dashboard wait the full 2s.
+    await show("alpha");
+    await answer("alpha", [{ ...manifest("backend-only", null), has_api: true }]);
+
+    expect(attrs("script[data-hermes-plugin]", "src")).toEqual([]);
+    expect(latest.loading).toBe(false);
+  });
+
+  it("settles once the bundled plugins register, ignoring bundle-less ones", async () => {
+    await show("alpha");
+    await answer("alpha", [manifest("ui", "ui.js"), manifest("backend-only", null)]);
+    expect(attrs("script[data-hermes-plugin]", "src")).toHaveLength(1);
+
+    fromBundleOf("alpha", () => window.__HERMES_PLUGINS__!.register("ui", none));
+    expect(latest.loading).toBe(false);
+    expect(latest.plugins.map((p) => p.manifest.name)).toEqual(["ui"]);
   });
 });
