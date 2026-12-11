@@ -41,6 +41,11 @@ if [ -d /opt/hermes-runtime-seeds ]; then
   if [ ! -f /data/.hermes/config.yaml ] && [ -f /opt/hermes-runtime-seeds/config.yaml ]; then
     cp /opt/hermes-runtime-seeds/config.yaml /data/.hermes/config.yaml
   fi
+  # The seed copy above only fires for a fresh home. An existing config never
+  # receives the Webapp block, so add it once here (no-op if a webapp key exists,
+  # which is also how the operator's rollback survives reboots).
+  /opt/hermes/wrapper-venv/bin/python -E -s /app/template_helpers/ensure_webapp_config.py \
+    /data/.hermes/config.yaml
   # Operator-owned SOUL + memory: operator-precedence absorb, never clobber edits.
   /opt/hermes/wrapper-venv/bin/python -E -s /app/template_helpers/sync_operator_seeds.py \
     /opt/hermes-runtime-seeds /data/.hermes

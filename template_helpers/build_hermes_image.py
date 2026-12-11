@@ -160,6 +160,13 @@ def frontends() -> None:
     run("node", "scripts/build/tui.mjs", "--source", SOURCE, "--out", "/tmp/hermes-products/tui", env=env)
     run("node", "scripts/build/web.mjs", "--source", SOURCE,
         "--icons", "/tmp/hermes-icons", "--out", "/tmp/hermes-products/web", env=env)
+    # The browser-hosted Desktop (the Webapp the gateway serves when webapp.enabled).
+    # Its own source script mirrors the inputs into a private workspace and installs
+    # there, so the checkout's native Desktop install is never relinked and no Electron
+    # binary is downloaded (headless builders have no toolchain for its lifecycle scripts).
+    run("node", SOURCE / "apps/desktop/scripts/build-webapp.mjs", env=env)
+    shutil.copytree(SOURCE / "apps/desktop/dist-webapp", PAYLOAD / "webapp")
+    shutil.rmtree(SOURCE / "apps/desktop/dist-webapp")
     shutil.copytree("/tmp/hermes-products/tui", PAYLOAD / "ui-tui")
     shutil.copytree("/tmp/hermes-products/web", SOURCE / "hermes_cli/web_dist", dirs_exist_ok=True)
     # Keep TypeScript for the native linting feature; bundler dependencies are
@@ -168,7 +175,7 @@ def frontends() -> None:
     # is deleted below, so copy it dereferenced (upstream: `cp -RL`).
     typescript = Path("/tmp/hermes-typescript")
     shutil.copytree(SOURCE / "node_modules/typescript", typescript, symlinks=False)
-    for name in ("node_modules", "web", "ui-tui", "apps/shared/node_modules", ".cache"):
+    for name in ("node_modules", "web", "ui-tui", "apps/shared/node_modules", ".cache", ".build"):
         target = SOURCE / name
         if target.is_symlink() or target.is_file():
             target.unlink()
@@ -194,7 +201,8 @@ def assemble() -> None:
         site_packages=next(ENVIRONMENT.glob("lib/python*/site-packages")),
         environment=ENVIRONMENT, tools=PAYLOAD / "tools", pm_runtime=PAYLOAD / "pm-runtime",
         resources={name: SOURCE / name for name in RESOURCE_ENV},
-        frontends={"tui": PAYLOAD / "ui-tui", "web": SOURCE / "hermes_cli/web_dist"},
+        frontends={"tui": PAYLOAD / "ui-tui", "web": SOURCE / "hermes_cli/web_dist",
+                   "webapp": PAYLOAD / "webapp"},
         stamp=SOURCE / "install-stamp.json",
     ), PAYLOAD)
     # The generic assembler's inline bootstrap is not recognized by this
