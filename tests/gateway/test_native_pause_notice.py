@@ -1,4 +1,4 @@
-"""A messaging user whose session FIFO is paused is told once, and can /reset out of it.
+"""A messaging user whose session FIFO is paused is told on every message, and can /reset out of it.
 
 An owner crash mid-turn leaves the started admission ``unknown`` and the session paused
 (fail-closed, never weakened here). Before this fix the next Telegram message was admitted,
@@ -25,10 +25,12 @@ PAUSE_MARKER = 'This conversation is paused'
 
 
 @pytest.mark.asyncio
-async def test_paused_fifo_releases_the_messaging_waiter_with_one_notice_per_episode(tmp_path, monkeypatch):
+async def test_paused_fifo_notifies_every_message_until_the_user_lifts_it(tmp_path, monkeypatch):
     """No daemon: the authority alone. A refused head pauses the FIFO; every messaging waiter
-    parked on that session returns (never hangs), the first gets the notice, the rest None,
-    and once the FIFO moves again the next pause is a fresh episode with its own notice."""
+    parked on that session returns (never hangs) and is told again, because a pause only the user
+    can lift outlives every restart and one notice per episode left the chat silent after the
+    first. A transient pause (a drain) still notifies once per episode, and once the FIFO moves
+    again the next pause is a fresh episode with its own notice."""
     from gateway.platforms.event import MessageEvent
     from gateway.session_authority import SessionAuthority
     from gateway.session_contract import SessionActor, Submission
@@ -49,15 +51,23 @@ async def test_paused_fifo_releases_the_messaging_waiter_with_one_notice_per_epi
         first = asyncio.create_task(admit_message(authority, MessageEvent(text='one', source=source)))
         second = asyncio.create_task(admit_message(authority, MessageEvent(text='two', source=source)))
         replies = await asyncio.wait_for(asyncio.gather(first, second), 5)
-        assert sum(r is not None and PAUSE_MARKER in r for r in replies) == 1, replies
+        assert all(r is not None and PAUSE_MARKER in r for r in replies), replies
         assert executed == []
         # A restart drain is transient: the saved row runs on the next owner, so the notice must
         # not tell the user to /reset (that would discard the very message that is about to run).
+        # Transient pauses keep the once-per-episode latch: queued behind running work, every
+        # message would otherwise be told the same thing.
         from gateway.session_ingress import pause_notice
         authority.sessions['s'].pause_notified = False
         draining = pause_notice(authority, ref, 'runtime_draining')
         assert 'restarting' in draining and '/reset' not in draining, draining
+        assert pause_notice(authority, ref, 'runtime_draining') is None
         authority.sessions['s'].pause_notified = False
+        # A lost claim race (`stale_generation`: a concurrent claimant took the head) is transient as
+        # well — the drain re-reads and takes the next queued row — so it must not repeat the notice
+        # for a chat that is about to be answered. Only a pause the user must lift re-notifies.
+        assert pause_notice(authority, ref, 'stale_generation') is not None
+        assert pause_notice(authority, ref, 'stale_generation') is None
         # The operator resumes the FIFO; the saved followers run, no new notice was owed.
         viewer = AuthorityConnection(authority, Peer(), {'user_id': 'human'})
         await viewer.dispatch({'id': 1, 'method': 'prompt.resolve_unknown', 'params': {
@@ -72,7 +82,7 @@ async def test_paused_fifo_releases_the_messaging_waiter_with_one_notice_per_epi
 
 @pytest.mark.skipif(importlib.machinery.PathFinder.find_spec("telegram") is None, reason="python-telegram-bot not installed (on-demand extra)")
 @pytest.mark.platforms("linux")
-def test_crash_mid_turn_then_platform_message_gets_one_pause_notice_and_reset_unpauses(tmp_path):
+def test_crash_mid_turn_then_every_message_gets_the_pause_notice_and_reset_unpauses(tmp_path):
     root = Path(__file__).resolve().parents[2]
     home, user = tmp_path / 'state', tmp_path / 'user'
     home.mkdir(mode=0o700)
@@ -139,12 +149,18 @@ def test_crash_mid_turn_then_platform_message_gets_one_pause_notice_and_reset_un
         with daemon(root, home, env, barrier=False) as (proc, _desc):
             wait_for(lambda: rows()['BLOCK_STARTED']['status'] == 'unknown', diagnostic)
             paused_session = rows()['BLOCK_STARTED']['session']
-            # First message onto the paused FIFO: admitted (durable), the user is told once,
-            # and the adapter loop keeps going (the second message is admitted too).
+            # The restart itself reminds the chat: the pause outlived the process that explained it,
+            # so the user is told before typing into what would otherwise look like a dead chat.
+            wait_for(lambda: len(notices()) >= 1, diagnostic)
+            assert '/discard' in notices()[0] and '/reset' in notices()[0], notices()
+            # Every message onto the paused FIFO is admitted (durable) AND told again, and the
+            # adapter loop keeps going (the second message is admitted too).
+            before = len(notices())
             send('AFTER_CRASH_ONE', 'queued')
-            wait_for(lambda: len(notices()) == 1, diagnostic)
-            assert '/reset' in notices()[0], notices()
+            wait_for(lambda: len(notices()) > before, diagnostic)
+            before = len(notices())
             send('AFTER_CRASH_TWO', 'queued')
+            wait_for(lambda: len(notices()) > before, diagnostic)
             assert rows()['AFTER_CRASH_TWO']['session'] == paused_session
             # The named escape works from the platform: /reset (confirmed) moves the chat to
             # a fresh session and the next message runs and is answered.
@@ -156,9 +172,10 @@ def test_crash_mid_turn_then_platform_message_gets_one_pause_notice_and_reset_un
             wait_for(lambda: any('RECOVERY_ACK_AFTER_RESET' in t for t in sent_texts()), diagnostic)
             after = rows()
             assert after['AFTER_RESET']['session'] != paused_session
-            # Exactly one notice for the whole pause episode, and the pause itself is intact:
-            # the lost turn stays unknown and its followers never ran on their own.
-            assert len(notices()) == 1, notices()
+            # One boot reminder plus one notice per message admitted onto the pause, and none after
+            # the chat moved on; the pause itself is intact: the lost turn stays unknown and its
+            # followers never ran on their own.
+            assert len(notices()) == before + 1, notices()
             assert after['BLOCK_STARTED']['status'] == 'unknown'
             assert after['AFTER_CRASH_ONE']['status'] == after['AFTER_CRASH_TWO']['status'] == 'queued'
         texts = [next(m['content'] for m in reversed(r['messages']) if m['role'] == 'user') for r in model.requests]

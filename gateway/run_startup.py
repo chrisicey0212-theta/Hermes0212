@@ -352,6 +352,28 @@ class GatewayStartupMixin:
             "background boot-path send failed after gate release: see traceback", track=True,
         )
 
+    async def _remind_paused_chats(self) -> None:
+        """Tell each chat whose recovered conversation is still parked on a turn lost in the restart.
+
+        Must run AFTER ``recover_gateway_native_sessions``: that pass is what republishes the live
+        sessions and their restored sources, so before it there is no route to remind. Bounded like
+        the other boot sends — one slow Telegram send must not pin startup (#91969).
+        """
+        from gateway.run import _startup_restore_drain_timeout_secs
+        from gateway.session_unattended_unknown import remind_paused_routes
+
+        task = asyncio.create_task(remind_paused_routes(self))
+        timeout = _startup_restore_drain_timeout_secs()
+        if timeout <= 0:
+            await task
+            return
+        await self._wait_bounded_or_release(
+            {task}, timeout,
+            "Restart pause reminders still running after %.0fs; continuing startup so a slow send "
+            "cannot freeze the gateway. Reminders continue in the background.",
+            "background restart pause reminder failed after startup continued: see traceback", track=True,
+        )
+
     async def _clear_resume_pending_for_claimed_obligations(
         self, claimed: list, *, require_success: bool = False
     ) -> list:
@@ -1582,6 +1604,10 @@ class GatewayStartupMixin:
         await self._finish_startup_restore()
         from gateway.run_runtime import recover_gateway_native_sessions
         await recover_gateway_native_sessions(self)
+        # A pause only the user can lift outlived the process that explained it: remind the chat now
+        # that recovery has republished its route, instead of waiting for someone to type into what
+        # looks like a dead conversation.
+        await self._remind_paused_chats()
         # Surface state.db init failures to messaging platforms before the user loses data.
         # See #88235.
         await self._send_session_db_warning_notifications()
