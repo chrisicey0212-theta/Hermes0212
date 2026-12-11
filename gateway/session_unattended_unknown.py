@@ -71,6 +71,67 @@ def settle_recovered_unattended(store, epoch) -> int:
     return settled
 
 
+async def remind_paused_routes(runner) -> int:
+    """One notice per boot for each chat whose current conversation is still parked on a person's
+    lost turn; returns how many chats were told.
+
+    The pause outlives every restart, but the notice that explained it died with the process that
+    sent it, so the chat looks dead until someone types into it. Only the route's CURRENT
+    conversation is reminded: one the user already /reset or /new'd away from is abandoned, and
+    reminding it would post a pause notice into a chat that moved on, on every boot. Best-effort
+    per chat — a store that cannot answer or a send that fails is logged, never raised into boot.
+    """
+    import asyncio
+
+    from gateway.run import _interim_metadata
+    from gateway.session_authorities import serving_authorities
+    from gateway.session_authority import admission_row
+    from gateway.session_ingress import pause_notice_text
+    from gateway.session_persistence import authority_persistence
+
+    told = 0
+    for authority in serving_authorities(runner):
+        try:
+            # One read per profile, not per session: the lost turns are already indexed by status.
+            records = await asyncio.to_thread(authority_persistence(authority).admissions.list_unknown)
+        except Exception:
+            logger.warning('Could not read the lost turns of profile %s to remind its paused chats',
+                           getattr(authority, 'profile_id', '?'), exc_info=True)
+            continue
+        paused = {row['target_session_id'] for row in map(admission_row, records)
+                  if row['status'] == 'unknown' and not is_unattended(row)}
+        for sid in sorted(paused):
+            live = authority.sessions.get(sid)
+            try:
+                source = getattr(live, 'source', None)
+                platform = getattr(getattr(source, 'platform', None), 'value', None)
+                # A CLI/TUI/API conversation has no chat to remind: its own client reads the pause.
+                if source is None or platform in (None, 'local', 'api_server') or not getattr(source, 'chat_id', None):
+                    continue
+                route_key = runner._session_key_for_source(source)
+                peeked = runner.session_store.peek_session_id(route_key)
+                if not peeked or authority.logical_owner(peeked) != sid:
+                    continue
+                adapter = runner._delivery_adapter_for(source)
+                if adapter is None:
+                    continue
+                # Interim: no turn's answer, so it never seals an open stream or fills an answer slot.
+                metadata = _interim_metadata(runner._thread_metadata_for_source(source))
+                result = await adapter.send(source.chat_id, pause_notice_text(live, 'unknown_execution'),
+                                            metadata=metadata)
+                if getattr(result, 'success', True) is False:
+                    # Safe fields only: the raw error can echo tokens or message content.
+                    logger.warning('The restart pause reminder for session %s was not delivered (error_kind=%s)',
+                                   sid, getattr(result, 'error_kind', None))
+                    continue
+                told += 1
+                logger.info('Reminded chat %s that session %s is still paused on a turn lost in a restart',
+                            source.chat_id, sid)
+            except Exception:
+                logger.warning('Could not remind the paused chat for session %s', sid, exc_info=True)
+    return told
+
+
 async def settle_unattended_unknown(authority, ref) -> bool:
     """The drain found an ``unknown`` head (fenced in this owner, e.g. a lost managed worker):
     settle the unattended ones through the owner's resolution. True when any settled, so the

@@ -257,14 +257,31 @@ async def _release_turn_marker(authority, event):
         await authority.runner._clear_durable_active_turn(event)
 
 
+# Pauses that clear themselves: a drain ends when the owner is back, a busy head when the turn in
+# front of it finishes. Their notice stays once per episode, or every message queued behind running
+# work would be told the same thing. A pause only the user can lift (a turn lost across a restart, a
+# refused re-authorization) outlives every restart and every message admitted onto it, so each of
+# those messages is told again: one notice per episode left the chat answering nothing after the
+# first, however the user typed, and the pause itself never expires.
+_SELF_CLEARING_PAUSES = frozenset({'runtime_draining', 'session_busy'})
+
+
 def pause_notice(authority, ref, reason):
     """The committed input stays queued behind a paused FIFO (a turn lost across an owner
-    restart, or a head the preflight refused). Tell the platform user once per pause episode
-    through the ordinary reply path; later messages onto the same pause are admitted silently."""
+    restart, or a head the preflight refused). Tell the platform user through the ordinary reply
+    path: every message for a pause only they can lift, once per episode for one that clears itself."""
     live = authority.sessions[ref.session_id]
-    if live.pause_notified:
-        return None
-    live.pause_notified = True
+    if reason in _SELF_CLEARING_PAUSES:
+        if live.pause_notified:
+            return None
+        live.pause_notified = True
+    return pause_notice_text(live, reason)
+
+
+def pause_notice_text(live, reason):
+    """The wording for a paused FIFO, without the episode latch: the boot reminder
+    (``session_unattended_unknown.remind_paused_routes``) says it once per boot for a chat whose
+    route is still parked, before any message arrives to carry it."""
     if reason == 'runtime_draining':
         # Transient: the row runs when the restarted owner drains it, so /reset would be wrong advice.
         return '⏳ Hermes is restarting — your message is saved and will be answered when it is back.'
