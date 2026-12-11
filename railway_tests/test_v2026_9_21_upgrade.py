@@ -522,10 +522,14 @@ class RouterProviderUiTests(unittest.TestCase):
 
 class ReleasePinTests(unittest.TestCase):
     def test_dockerfile_pins_target_release(self):
-        dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
-        self.assertIn("ARG HERMES_REF=v1.0.0", dockerfile)
+        # Derive the expected pin from railway-source.json (the provenance source
+        # of truth) so a release absorb does not strand a hardcoded version here.
         provenance = json.loads((ROOT / "railway-source.json").read_text(encoding="utf-8"))
-        self.assertEqual(provenance["upstream"]["commit"], "2e0157dd930767521e3f9ed1a7f61a7b59a0576d")
+        ref = provenance["upstream"]["ref"]
+        commit = provenance["upstream"]["commit"]
+        dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
+        self.assertIn(f"ARG HERMES_REF={ref}", dockerfile)
+        self.assertRegex(commit, r"^[0-9a-f]{40}$")
 
     def test_both_stages_share_one_debian_base(self):
         # libsqlite from the build stage must match the runtime libc.

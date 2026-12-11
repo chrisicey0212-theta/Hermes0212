@@ -2,9 +2,9 @@
   "schema": 1,
   "upstream": {
     "repo": "https://github.com/NousResearch/hermes-agent",
-    "ref": "v1.0.0",
-    "version": "1.0.0",
-    "commit": "2e0157dd930767521e3f9ed1a7f61a7b59a0576d"
+    "ref": "v1.0.1",
+    "version": "1.0.1",
+    "commit": "1432f26bd6df5474ce36fb3c77acf4555de283c7"
   },
   "railway_template": {
     "repo": "https://github.com/praveen-ks-2001/hermes-agent-template",
