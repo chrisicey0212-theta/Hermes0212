@@ -18,13 +18,15 @@ import sys
 from pathlib import Path
 
 BLOCK = """
-# The gateway serves the browser UI: the Webapp (browser-hosted Hermes Desktop).
-# Upstream deprecated the standalone `hermes dashboard`; this is its replacement.
-# The gateway binds this port itself, so server.py must NOT also spawn a dashboard
-# child on it (webapp_owns_dashboard_port() reads this same block).
-# Rollback: set enabled: false — the port returns to the dashboard child.
+# The gateway CAN serve the browser UI itself: the Webapp (browser-hosted Hermes
+# Desktop), upstream's replacement for the deprecated standalone dashboard.
+# DISABLED by default: behind this deployment's authenticating proxy the Webapp
+# never receives the gateway's own session cookie, only the wrapper's hermes_auth,
+# so /api/webapp/socket-ticket returns no_cookie and the UI dies with
+# "WebSocket error before open". Tried and rolled back in PR #21.
+# Re-enable only once the proxy bridges the two auth domains.
 webapp:
-  enabled: true
+  enabled: false
   host: 127.0.0.1
   port: 9119
   public_url: https://hermes-agent-production-894b1116.up.railway.app
