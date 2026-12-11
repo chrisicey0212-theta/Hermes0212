@@ -18,10 +18,9 @@ Spawn a subagent with an isolated context + terminal session.
   (can spawn its own workers, bounded by `delegation.max_spawn_depth`).
 - **Not durable.** A backgrounded child is still process-local — if the
   parent process exits, the child is lost. For work that must outlive
-  the process, use `cronjob` or
-  `terminal(background=True, notify_on_complete=True)`. If the terminal
-  `notify` flag is rejected, fall back to the cron watchdog in
-  **Monitoring a long background run** below.
+  the process, use `cronjob`; a notified `terminal` background job still
+  dies with the gateway. See **Monitoring a long background run** below
+  for where completion notices do and don't arrive.
 
 Config: `delegation.*` in `config.yaml`.
 
@@ -40,7 +39,9 @@ the `cronjob` tool, the `hermes cron` CLI (`list`, `add`, `edit`,
   with "must be relative to …/scripts/"), `context_from` (chain job A's output into job B), `workdir`
   (run in a specific dir with its `AGENTS.md` / `CLAUDE.md` loaded),
   multi-platform delivery.
-- **Invariants:** 3-minute hard interrupt per run, `.tick.lock` file
+- **Invariants:** per-run inactivity watchdog (default 600s, override
+  `HERMES_CRON_TIMEOUT`, 0 = unlimited — not a wall-clock cap; `script`
+  runs get a separate 1-hour timeout), `.tick.lock` file
   prevents duplicate ticks across processes, cron sessions pass
   `skip_memory=True` by default, and cron deliveries are framed with a
   header/footer instead of being mirrored into the target gateway
@@ -50,18 +51,31 @@ User docs: https://hermes-agent.nousresearch.com/docs/user-guide/features/cron
 
 ### Monitoring a long background run
 
-`terminal(background=True)` returns a `session_id`; there is no push
-notification unless `notify`/`notify_on_complete` is accepted. Two
-verified limits shape how you watch it — plan for them up front:
+`terminal(background=True)` returns a `session_id`. `notify` takes a real
+boolean or a list of strings: `notify=true` → ping on exit;
+`notify=["PAT"]` → ping when a line matches. A string (`notify="true"`)
+or a dict is rejected ("notify must be true/false … or a list of
+strings"), and `notify` on a foreground call is refused. The completion
+notice is one short agent turn carrying the output tail — not zero
+tokens — and it is silently dropped in cron, Kanban, `/bg`, hosted and
+stateless sessions; in a subagent it never reaches the parent and the
+process is killed when the child finishes (transfer it first with
+`process_manage(action="handoff")`). Two things shape how you watch a run:
 
-- **`process_manage(action="wait", timeout=N)` is clamped** to a small
-  configured window (commonly ~60s) regardless of the timeout you pass;
-  it returns `timeout` with `process_running: true` while the job keeps
-  going. Do not loop on `wait` expecting to block through a 20–40 min
+- **`process_manage(action="wait", timeout=N)` is capped by
+  `TERMINAL_TIMEOUT`**, bridged from `terminal.timeout` (code default
+  180s; 60s on this deployment). A larger wait is clamped and returns
+  `timeout` with `process_running: true` while the job keeps going. The
+  env is seeded at process start and re-applied on `/reload`: change
+  `terminal.timeout`, then `/reload` or restart. Don't loop on `wait` to block through a 20–40 min
   run.
-- **`notify` on the terminal tool can reject both boolean and list
-  forms** (error like "notify must be true/false…"). Do not fight it and
-  do not kill the running job to relaunch — switch to the watchdog.
+- **`terminal.process_wait_auto_notify` is on by default**: two
+  consecutive checks with no new output (the 2nd call for a process
+  silent since spawn, the 3rd if the first check saw output) set
+  `notify_on_complete` so you can stop polling. It does nothing where a
+  completion can't be delivered (subagents, cron, Kanban, stateless).
+  List-form `notify` is rate-limited to 1/15s per process and falls back
+  to notify-on-exit after 3 consecutive strike windows or 8 total hits.
 
 **Reliable completion watchdog (durable, zero tokens):** create a
 `no_agent=True` cron job (`schedule="every 2m"`, `deliver` to the origin
