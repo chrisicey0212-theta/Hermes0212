@@ -2925,7 +2925,7 @@ async def page_index(request: Request):
 
 
 async def route_health(request: Request):
-    return JSONResponse({"status": "ok", "gateway": gw.state, "preparation": preparation["state"]})
+    return JSONResponse({"status": "ok", "gateway": gw.state, "preparation": preparation["state"], "git_sha": os.environ.get("RAILWAY_GIT_COMMIT_SHA", "")})
 
 
 async def api_config_get(request: Request):
