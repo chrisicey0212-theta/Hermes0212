@@ -258,12 +258,13 @@ async def _release_turn_marker(authority, event):
 
 
 # Pauses that clear themselves: a drain ends when the owner is back, a busy head when the turn in
-# front of it finishes. Their notice stays once per episode, or every message queued behind running
-# work would be told the same thing. A pause only the user can lift (a turn lost across a restart, a
-# refused re-authorization) outlives every restart and every message admitted onto it, so each of
-# those messages is told again: one notice per episode left the chat answering nothing after the
-# first, however the user typed, and the pause itself never expires.
-_SELF_CLEARING_PAUSES = frozenset({'runtime_draining', 'session_busy'})
+# front of it finishes, and a lost claim race (`stale_generation`: another claimant took the head) when
+# the drain re-reads and takes the next queued row. Their notice stays once per episode, or every
+# message queued behind running work would be told the same thing. A pause only the user can lift (a
+# turn lost across a restart, a refused re-authorization) outlives every restart and every message
+# admitted onto it, so each of those messages is told again: one notice per episode left the chat
+# answering nothing after the first, however the user typed, and the pause itself never expires.
+_SELF_CLEARING_PAUSES = frozenset({'runtime_draining', 'session_busy', 'stale_generation'})
 
 
 def pause_notice(authority, ref, reason):

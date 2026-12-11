@@ -63,6 +63,11 @@ async def test_paused_fifo_notifies_every_message_until_the_user_lifts_it(tmp_pa
         assert 'restarting' in draining and '/reset' not in draining, draining
         assert pause_notice(authority, ref, 'runtime_draining') is None
         authority.sessions['s'].pause_notified = False
+        # A lost claim race (`stale_generation`: a concurrent claimant took the head) is transient as
+        # well — the drain re-reads and takes the next queued row — so it must not repeat the notice
+        # for a chat that is about to be answered. Only a pause the user must lift re-notifies.
+        assert pause_notice(authority, ref, 'stale_generation') is not None
+        assert pause_notice(authority, ref, 'stale_generation') is None
         # The operator resumes the FIFO; the saved followers run, no new notice was owed.
         viewer = AuthorityConnection(authority, Peer(), {'user_id': 'human'})
         await viewer.dispatch({'id': 1, 'method': 'prompt.resolve_unknown', 'params': {
