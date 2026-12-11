@@ -120,4 +120,10 @@ done
 # Dashboard has no respawn supervisor every proxied page 503s until redeploy
 # while /setup and /health stay green. Setting it here would skip that pairing.
 
+# Boot-resume hook: if the persistent pending-tasks queue holds unfinished work
+# (e.g. a consolidation queued behind an update redeploy), schedule a one-shot
+# agent task to resume it once the gateway's cron scheduler is up. Dispatch only;
+# guarded so it can never block or fail the boot.
+/opt/hermes/wrapper-venv/bin/python -E -s /app/template_helpers/boot_resume.py || true
+
 exec /opt/hermes/wrapper-venv/bin/python -E -s /app/server.py
