@@ -961,8 +961,21 @@ def hermes_dashboard_auth_secret() -> str:
 # still rotates on every container restart. Gated dashboards mint single-use WS
 # tickets; since v0.23.4 the session-token auth plugin also registers in gated
 # mode, so this token is a live dashboard credential there too — it is never
-# persisted and never handed to the gateway.
+# persisted. It reaches the GATEWAY child only in the one case where that child
+# serves the Webapp itself (see _WEBAPP_BRIDGE_TOKEN below): that listener's gate
+# reads its own hermes_session cookie family, which a browser behind this proxy
+# never holds, so the token is what bridges the two.
 _DASHBOARD_SESSION_TOKEN = secrets.token_urlsafe(32)
+
+# Deployment session token to present to a gateway-served Webapp, or None. Set by
+# Gateway.start() from the same webapp_owns_dashboard_port() decision that puts
+# HERMES_DASHBOARD_SESSION_TOKEN in that child's env, so the provider registry
+# there and what this proxy presents can never disagree. Read per request by
+# _proxy_to_dashboard() and ws_proxy(); a config.yaml flip takes effect when the
+# gateway restarts, which is when the port changes hands anyway. Latched because
+# webapp_owns_dashboard_port() re-parses config.yaml (~7 ms on a real one) and
+# this sits on every proxied asset and API call.
+_WEBAPP_BRIDGE_TOKEN: str | None = None
 
 
 def hermes_dashboard_public_url() -> str:
@@ -1969,6 +1982,7 @@ class Gateway:
         self.desired_running = False
 
     async def start(self, *, reset_budget: bool = True, write_config: bool = True):
+        global _WEBAPP_BRIDGE_TOKEN
         self.desired_running = True
         if self.proc and self.proc.returncode is None:
             return True
@@ -1983,6 +1997,26 @@ class Gateway:
         self._stopping = False
         try:
             env = build_hermes_env()
+            # Webapp auth bridge. When the gateway child owns the dashboard port it
+            # serves the Webapp, whose gate (hermes_cli/dashboard_auth/middleware.py:355)
+            # only falls back from cookies to X-Hermes-Session-Token, and only
+            # honours that header while the 'session-token' provider verifies it —
+            # a provider that registers at startup solely when
+            # HERMES_DASHBOARD_SESSION_TOKEN is in its env
+            # (plugins/dashboard_auth/session_token/__init__.py:72). The browser
+            # never holds the Webapp's own hermes_session cookies, so without this
+            # every /api/webapp/socket-ticket answers 401 no_cookie, no one-use
+            # ticket is minted and the UI dies on "WebSocket error before open".
+            # Scoped to this case: the standalone dashboard child already gets the
+            # token from build_dashboard_env(), and the gateway must not hold a
+            # browser credential otherwise.
+            if webapp_owns_dashboard_port():
+                env["HERMES_DASHBOARD_SESSION_TOKEN"] = _DASHBOARD_SESSION_TOKEN
+                _WEBAPP_BRIDGE_TOKEN = _DASHBOARD_SESSION_TOKEN
+                print("[gateway] Webapp owns the dashboard port — deployment "
+                      "session token injected for the auth bridge", flush=True)
+            else:
+                _WEBAPP_BRIDGE_TOKEN = None
             if configured_model()[1] == "openai-codex" and not _codex_connected(allow_access_only=True):
                 self.state = "stopped"
                 self.desired_running = False
@@ -5161,6 +5195,16 @@ async def _proxy_to_dashboard(request: Request) -> Response:
         merged = _merge_session_cookie(headers.pop("cookie", None), session)
         if merged:
             headers["cookie"] = merged
+        # Webapp auth bridge: the gate consults this header only when the request
+        # carries no hermes session cookie, and verifies it against the
+        # 'session-token' provider the gateway child registered from the same
+        # token. No-op on the dashboard path — the latch is only ever set when
+        # the gateway owns the dashboard port. Drop any inbound copy first:
+        # Starlette lowercases header names, so assigning ours alongside one
+        # would send both values and the gateway reads the first.
+        if _WEBAPP_BRIDGE_TOKEN:
+            headers.pop(_SESSION_TOKEN_HEADER.lower(), None)
+            headers[_SESSION_TOKEN_HEADER] = _WEBAPP_BRIDGE_TOKEN
         return await client.request(request.method, target, headers=headers, content=body)
 
     generation, session = hermes_session.snapshot()
@@ -5591,6 +5635,22 @@ async def ws_proxy(websocket: WebSocket) -> None:
     #    contains the hermes session token + channel id).
     path = websocket.url.path
     qs = websocket.url.query
+    if _WEBAPP_BRIDGE_TOKEN:
+        # Webapp auth bridge, socket leg. ?token=, not a header: the Webapp's
+        # upgrade gate (hermes_cli/web_server_chat.py `_ws_auth_reason`) reads
+        # credentials from the query — ?ticket=, then ?token= — plus a fixed few
+        # headers, and X-Hermes-Session-Token is not among them; the dashboard
+        # auth gate itself is an @app.middleware("http") (hermes_cli/web_server.py:463)
+        # that Starlette never runs for a WebSocket scope, so a header on this
+        # leg would be inert. ?token= is verified by verify_bearer ->
+        # webapp_sign_in.access_token_works_alone -> _is_deployment_token
+        # (hermes_cli/webapp_sign_in.py:138), the deployment token's documented
+        # socket credential, and needs no websockets-version-dependent kwarg
+        # (additional_headers vs extra_headers). Appended last so a token the
+        # client already sent keeps priority (QueryParams.get reads the first);
+        # ticket dials are unaffected because the gate redeems ?ticket= first.
+        token_qs = f"token={_url_quote(_WEBAPP_BRIDGE_TOKEN, safe='')}"
+        qs = f"{qs}&{token_qs}" if qs else token_qs
     upstream_url = f"ws://{HERMES_DASHBOARD_HOST}:{HERMES_DASHBOARD_PORT}{path}"
     if qs:
         upstream_url = f"{upstream_url}?{qs}"
