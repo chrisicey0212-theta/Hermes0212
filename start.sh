@@ -61,6 +61,18 @@ if [ -d /opt/hermes-runtime-seeds ]; then
     /opt/hermes/wrapper-venv/bin/python -E -s /app/template_helpers/sync_runtime_seed_skills.py \
       /opt/hermes-runtime-seeds/skills /data/.hermes/skills
   fi
+  # Honcho memory provider ships in the plugin CATALOG, not in this image, and
+  # the seed config now points memory.provider at it. On a fresh volume that
+  # pointer would find no provider, so reinstall the plugin once. Idempotent
+  # (skips when the directory exists, which also preserves a pinned version),
+  # key-gated, and bounded so a catalog or network failure can never block boot.
+  if [ ! -d /data/.hermes/plugins/honcho ] && [ -n "${HONCHO_API_KEY:-}" ]; then
+    mkdir -p /data/.hermes/logs
+    timeout 240 /opt/hermes/bin/hermes plugins install honcho --enable --yes-deps \
+      >>/data/.hermes/logs/plugin-seed.log 2>&1 \
+      || echo "[start.sh] honcho plugin install failed or timed out (non-fatal)" \
+           >>/data/.hermes/logs/plugin-seed.log
+  fi
 fi
 
 # Stamp the install method as "docker" so hermes treats this as an immutable
