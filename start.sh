@@ -83,6 +83,16 @@ if [ -d /opt/hermes-runtime-seeds ]; then
   else
     echo "[start.sh] HONCHO_API_KEY unset: seed names honcho but the plugin cannot authenticate; memory falls back" >&2 || true
   fi
+  # Plugin 1.3.0 hardcodes a 600-char (~150 token) injection cap, and the knob
+  # documented for it (`dialecticMaxChars`) sits in host_config.DEAD_KEYS, so it
+  # is stripped and cannot be used. Honcho's own docs size context in tokens —
+  # context(tokens=1500) for small models, 2000-3000 for larger — so restore the
+  # documented floor. Idempotent (rewrites only when it differs, keeps a .bak)
+  # and never fatal: a missing or reshaped plugin just skips.
+  if [ -f /app/template_helpers/patch_honcho_injection.py ]; then
+    /opt/hermes/wrapper-venv/bin/python -E -s /app/template_helpers/patch_honcho_injection.py \
+      --chars 6000 >>/data/.hermes/logs/plugin-seed.log 2>&1 || true
+  fi
 fi
 
 # Stamp the install method as "docker" so hermes treats this as an immutable
