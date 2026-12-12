@@ -91,8 +91,11 @@ class ControlledSourceTests(unittest.TestCase):
         self.assertEqual(config["delegation"]["backend"], "model_map")
         self.assertEqual(model_map["default"], "flash")
         routes = {route["name"]: route for route in model_map["options"]}
-        self.assertEqual(routes["flash"]["provider"], "deepseek")
-        self.assertEqual(routes["flash"]["model"], "deepseek-flash")
+        self.assertEqual(
+            routes["flash"]["provider"],
+            "custom:https---token-plan-maas-qwencloudapi-com-compatible-mode-v1",
+        )
+        self.assertEqual(routes["flash"]["model"], "deepseek-v4.1-flash-1017")
 
         allowed_auxiliary_routes = {
             ("deepseek", "deepseek-flash"),
