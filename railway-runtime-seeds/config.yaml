@@ -1741,26 +1741,36 @@ delegation:
     model_map:
       options:
         - name: editor
-          description: Writes and edits code, runs tests. Default Qwen route for parallel intraday trading subagents.
+          description: Writes and edits code, runs tests. Coding sub-agent on DeepSeek V4.1 Flash 1017 (QwenCloud Token Plan).
           provider: custom:https---token-plan-maas-qwencloudapi-com-compatible-mode-v1
-          model: qwen4-max
+          model: deepseek-v4.1-flash-1017
+          reasoning_effort: high
         - name: planner
           description: Plans implementation, architecture and design decisions.
-          provider: kilocode
-          model: anthropic/claude-sonnet-5.5
+          provider: custom:https---token-plan-maas-qwencloudapi-com-compatible-mode-v1
+          model: qwen4-max
         - name: deep
-          description: 'Hard reasoning: multi-step analysis, trading-logic design, tricky debugging, spec writing.'
-          provider: deepseek
-          model: deepseek-v4-pro
+          description: 'Code review and hard reasoning: audits a diff against real files/tests, finds regressions. Reviewer on GLM-5.4 (QwenCloud Token Plan).'
+          provider: custom:https---token-plan-maas-qwencloudapi-com-compatible-mode-v1
+          model: glm-5.4
+          reasoning_effort: high
         - name: frontier
           description: Frontier-tier reasoning for high-stakes market reads and complex synthesis.
-          provider: kilocode
-          model: kilo-auto/frontier
+          provider: custom:https---token-plan-maas-qwencloudapi-com-compatible-mode-v1
+          model: qwen4-max
         - name: flash
           description: 'Fast parallel worker: split-data / split-screenshot reads for instant trading decisions (1-2 min window).'
-          provider: deepseek
-          model: deepseek-flash
+          provider: custom:https---token-plan-maas-qwencloudapi-com-compatible-mode-v1
+          model: deepseek-v4.1-flash-1017
       default: flash
+      editor:
+        reasoning_effort: high
+      codex:
+        reasoning_effort: high
+      claude:
+        reasoning_effort: high
+      deep:
+        reasoning_effort: high
 display:
   # Use compact banner mode (hides the ASCII-art banner, shows a single line).
   #   true:  Compact single-line banner
