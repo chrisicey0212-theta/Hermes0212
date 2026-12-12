@@ -61,6 +61,28 @@ if [ -d /opt/hermes-runtime-seeds ]; then
     /opt/hermes/wrapper-venv/bin/python -E -s /app/template_helpers/sync_runtime_seed_skills.py \
       /opt/hermes-runtime-seeds/skills /data/.hermes/skills
   fi
+  # Honcho memory provider ships in the plugin CATALOG, not in this image, and
+  # the seed config points memory.provider at it, so a fresh volume needs the
+  # plugin back. Guarded by a SENTINEL written only after a successful install:
+  # a bare directory can be a half-written install and must be repaired, while
+  # a completed one is never touched again.
+  # Every failure path is deliberately non-fatal — a broken boot takes the whole
+  # agent offline, which is far worse than a missing memory provider.
+  if [ -n "${HONCHO_API_KEY:-}" ]; then
+    if [ ! -f /data/.hermes/plugins/.honcho-seeded ]; then
+      mkdir -p /data/.hermes/plugins /data/.hermes/logs || true
+      # -k: without a kill-after, a child that ignores SIGTERM keeps `timeout`
+      # waiting indefinitely, so 240 alone is not a real bound.
+      if timeout -k 10 240 /opt/hermes/bin/hermes plugins install honcho --enable --yes-deps \
+           >>/data/.hermes/logs/plugin-seed.log 2>&1; then
+        : > /data/.hermes/plugins/.honcho-seeded 2>/dev/null || true
+      else
+        echo "[start.sh] honcho plugin install failed or timed out (non-fatal; retried next boot)" >&2 || true
+      fi
+    fi
+  else
+    echo "[start.sh] HONCHO_API_KEY unset: seed names honcho but the plugin cannot authenticate; memory falls back" >&2 || true
+  fi
 fi
 
 # Stamp the install method as "docker" so hermes treats this as an immutable
