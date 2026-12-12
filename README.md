@@ -2,7 +2,7 @@
 
 This repository is Chris's controlled Hermes deployment source. It combines:
 
-- the exact upstream [Hermes Agent](https://github.com/NousResearch/hermes-agent) `v0.23.4` source tree (`8fc0374447313e276f6b9a2764bfc750190c966a`), so MCP, API, model, gateway, dashboard, and plugin code can be amended here;
+- the exact upstream [Hermes Agent](https://github.com/NousResearch/hermes-agent) source tree<!-- upstream-pin:begin --> (`main` at `bbc3fbe4eff6b2edb5716ed908f6182d6b297a9d`, version `1.0.2+main.bbc3fbe4`)<!-- upstream-pin:end -->, so MCP, API, model, gateway, dashboard, and plugin code can be amended here;
 - the exact deployed Railway wrapper/template from `praveen-ks-2001/hermes-agent-template` (`99183d46ea9e18aff492037d81f1f541f65a78d6`), amended to build the checked-out source instead of cloning upstream during the image build; and
 - repo-controlled first-boot runtime seeds in `railway-runtime-seeds/`, exported from the live Railway Hermes deployment with secrets, credentials, databases, chat history, OAuth tokens, and local runtime caches excluded.
 
@@ -149,11 +149,11 @@ Open `http://localhost:8080` and log in with `admin` / `changeme`.
 
 ## Updating Hermes
 
-This repository vendors a specific Hermes Agent release (currently `v0.23.4`) and the Docker build uses that checked-out tree directly. To upgrade:
+This repository vendors a specific Hermes Agent release<!-- upstream-pin:begin --> (`main` at `bbc3fbe4eff6b2edb5716ed908f6182d6b297a9d`, version `1.0.2+main.bbc3fbe4`)<!-- upstream-pin:end --> and the Docker build uses that checked-out tree directly. The pin is a branch and exact commit, not a release tag. To upgrade:
 
 1. Import the new upstream Hermes release into this repository.
 2. Apply or re-check the Railway wrapper compatibility changes described in `CHANGELOG.railway.md`.
-3. Update `ARG HERMES_REF` in `Dockerfile` and `railway-source.json` in the same commit.
+3. Update `ARG HERMES_REF` in `Dockerfile` and `railway-source.json` in the same commit, then run `python3 scripts/gen_readme_provenance.py` so this file's provenance claims are re-rendered from the new pin.
 4. Back up the live `/data` volume before redeploying.
 
 Do not use a `HERMES_REF` service variable as a version override: the image must be built from the reviewed source in git so MCP, API, gateway, dashboard, and plugin behavior remain repo-controlled.

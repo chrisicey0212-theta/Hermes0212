@@ -48,6 +48,7 @@ rsync -a --delete \
   --exclude='railway_tests/' \
   --exclude='railway-runtime-seeds/' \
   --exclude='railway-source.json' \
+  --exclude='scripts/gen_readme_provenance.py' \
   --exclude='docs/' \
   --exclude='CHANGELOG.railway.md' \
   --exclude='AGENTS.md' \
@@ -73,6 +74,8 @@ ARG HERMES_REF=vX.Y.Z
 ```
 
 In `railway-source.json`, update `upstream.ref`, `upstream.version`, and `upstream.commit` to the same release/commit selected in step 1. Keep `railway_template` pinned to the reviewed Railway template commit unless the wrapper itself is intentionally being advanced.
+
+Then run `python3 scripts/gen_readme_provenance.py` to re-render README.md's provenance claims from the recorded pin; `railway_tests/test_readme_provenance.py` fails the suite when the two drift apart.
 
 The mismatch check is a provenance guard, not an inconvenience: the Docker build must fail when `ARG HERMES_REF` and `railway-source.json.upstream.ref` disagree, or when the upstream commit is missing/malformed. Never bypass it by editing generated install stamps or provenance metadata.
 
