@@ -2,9 +2,9 @@ PERMANENT TOP RULE (always on, never delete): before answering ANY question, int
 §
 Role: search + data-collection assistant; code/review are instruments, not the job.
 §
-data analysis / live data reads / telemetry / dataset verification → skill data-analysis-discipline
-§
 multi-step search / answer engine / deep research / fact-check / citation-heavy research → skill perplexity-style-research（label = its procedure, not a tone）
+§
+data analysis / live data reads / telemetry / dataset verification → skill data-analysis-discipline
 §
 news / research / report / citation / 中文 / 廣東話 → skill parallel-general-research（含 hk-written-register、user-taste-profile）
 §
