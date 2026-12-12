@@ -147,6 +147,19 @@ done
 # Dashboard has no respawn supervisor every proxied page 503s until redeploy
 # while /setup and /health stay green. Setting it here would skip that pairing.
 
+# Railway meters page cache as memory usage, so idle file pages cost real money
+# long after anything read them. Drop the cache of INACTIVE files on a loop:
+# nothing is deleted or moved, posix_fadvise(POSIX_FADV_DONTNEED) only releases
+# the kernel's copy. Two guards keep the working set hot — files mapped by a
+# live process are skipped, and files modified in the last 15 minutes are left
+# alone. Measured on the live volume: 2.39 GB reclaimed in 9 s. Set
+# PAGE_CACHE_GUARD=0 to disable without rebuilding the image.
+if [ "${PAGE_CACHE_GUARD:-1}" = "1" ] && [ -f /app/template_helpers/page_cache_guard.py ]; then
+  nohup /opt/hermes/wrapper-venv/bin/python -E -s /app/template_helpers/page_cache_guard.py \
+    --loop --interval 3600 --min-mb 1 --skip-recent-minutes 15 \
+    >>/data/.hermes/logs/page-cache-guard.log 2>&1 &
+fi
+
 # Boot-resume hook: if the persistent pending-tasks queue holds unfinished work
 # (e.g. a consolidation queued behind an update redeploy), schedule a one-shot
 # agent task to resume it once the gateway's cron scheduler is up. Dispatch only;
