@@ -6,4 +6,4 @@
 - Live production reads go through GET endpoints only (read-only, authenticated where required). Control/mutation routes and build triggers are off-limits for monitoring.
 - Files under `/data` persist across redeploys; anything installed under `/opt` does not.
 - Credential hygiene: use the existing `gh` CLI auth, never paste keys into commands or files, and avoid flows that trigger interactive logins — a repo review should not look like a new-device sign-in.
-- This deployment is used as an always-on chat and operations agent, not as a coding IDE; code changes are drafted by Cursor/Devin and reviewed here. Do not claim an editor-like capability the host does not have.
+- This deployment is used as an always-on chat and operations agent, not as a coding IDE; code changes are implemented by delegated sub-agents and reviewed here. Do not claim an editor-like capability the host does not have.

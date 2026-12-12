@@ -4,12 +4,14 @@ author: "chrisicey0212-theta"
 license: "Private"
 ---
 
-| Knob | Default | Module | Guard / notes |
+| Knob kind | Default | Module role | Guard / notes |
 |---|---|---|---|
-| `DEBUG_LOG_DIR_MAX_BYTES` | 2 GiB | `dashboard_debug.py` | Size cap; prunes oldest-first every disk-loop tick; never active / today's / last-5-min files |
-| `DEBUG_LOG_RETENTION_DAYS` | 30 days | `dashboard_debug.py` | Age prune; once per ET day after 16:10 ET; exclusive lock + daily marker; never during cash session |
-| `DEBUG_STALL_KEEP` / `DEBUG_STALL_RETENTION_DAYS` | newest 50 / 7 days | `dashboard_debug.py` | Stall dumps |
-| `LIVE_PAINT_RETENTION_DAYS` | 30 days | `v30/live_paint_store.py::retain_consolidated_paint()` | Age prune; off-RTH only; never today's; writes replay-match summary before each delete |
-| `LIVE_PAINT_CAPTURE_MAX_GB` | set live | `v30/live_paint_store.py` | Warn-only; never deletes |
-| `AUTO_CLOSE_RELEASE_ET` | not set (default 16:10) | supervisor / debug | Age-prune trigger; ~5 min before the 16:15 ET sleep close |
-| DuckDB cache / session history | not auto-deleted | manual DELETE ALL button | Excluded from retention |
+| Log-dir size cap | e.g. 2 GiB | debug/log module | Size cap; prunes oldest-first every disk-loop tick; never the active, today's, or last-5-min files |
+| Log-retention days | e.g. 30 days | debug/log module | Age prune; once per local day at a fixed off-hours time; exclusive lock + daily marker; never during the live session |
+| Stall-dump keep / days | e.g. newest 50 / 7 days | debug/log module | Stall dumps only |
+| Capture-retention days | e.g. 30 days | capture store (`retain…()` function) | Age prune; off-hours only; never today's; writes a replay-match summary before each delete |
+| Capture size cap | set live | capture store | Read the docstring: warn-only knobs never delete |
+| Session-close trigger time | unset → built-in default | scheduler / supervisor | Age-prune trigger; sits ~5 min before the session close it precedes |
+| Local cache / session history | not auto-deleted | manual delete control | Excluded from retention |
+
+Replace each example default with the value the code actually carries; the table is a template for the check, not a source of truth.

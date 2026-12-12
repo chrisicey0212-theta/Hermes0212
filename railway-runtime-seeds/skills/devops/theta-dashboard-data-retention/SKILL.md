@@ -7,46 +7,41 @@ license: "Private"
 platforms: [linux, macos, windows]
 metadata:
   version: "1.0"
-  repository: "chrisicey0212-theta/Theta-dashboard"
   hermes:
-    tags: ["theta", "dashboard", "retention", "read-only"]
+    tags: ["dashboard", "retention", "read-only", "verification"]
     related_skills: []
 ---
 
-# Theta Dashboard data retention / auto-delete verification
+# Dashboard data retention / auto-delete verification
 
 ## When to Use
-The user asks whether the dashboard auto-deletes its data, what is purged on what schedule, what knobs control it, or whether changing sleep/wake affects data cleanup. Covers debug logs, live paint captures, and the DuckDB cache / session history.
+The user asks whether a dashboard auto-deletes its data, what is purged on what schedule, what knobs control it, or whether changing the sleep/wake (session open/close) schedule affects cleanup. Covers debug logs, live capture files, and the local cache / session history store.
 
 ## Procedure (in order)
 
-1. **Read the retention functions in live modules only — exclude `backup/`** (intentional archive, not the live path).
-   - `dashboard_debug.py` — debug-log size cap and age prune.
-   - `v30/live_paint_store.py::retain_consolidated_paint()` — live-paint age prune.
-   Record each function's default values, run guards, and the exact deletion target (file pattern, directory).
+1. **Read the retention functions in live modules only — exclude any `backup/` or archive tree** (that copy is an intentional archive, not the live path).
+   Locate every function that deletes or prunes data, and record for each one: its default values, its run guard, and the exact deletion target (file pattern, directory, table).
+   Typical pair: a log-retention function (size cap + age prune) and a capture-store retention function (age prune, off-hours only).
 
-2. **Grep live modules for every retention knob.**
-   `DEBUG_LOG_DIR_MAX_BYTES`, `DEBUG_LOG_RETENTION_DAYS`, `DEBUG_STALL_KEEP`, `DEBUG_STALL_RETENTION_DAYS`, `LIVE_PAINT_RETENTION_DAYS`, `LIVE_PAINT_CAPTURE_MAX_GB`, `AUTO_CLOSE_RELEASE_ET`. Record default and whether each is set live.
+2. **Grep live modules for every retention knob.** Look for size caps, retention-day settings, keep-N settings, and the session-close trigger time.
+   Record each knob's default and whether it is set in the deployed environment — a knob that is absent still runs on its Python default.
 
-3. **Check live Railway variables (names only, values redacted).**
-   `mcp__railway__list_variables` for the Theta Dashboard service. Note which knobs are set versus falling back to Python defaults. Never print secret values; use shell expansion for keyed calls.
+3. **Check the deployed service's environment variables (names only, values redacted).** Use the platform's read-only variable listing. Note which knobs are set versus falling back to defaults. Never print secret values; use shell expansion for keyed calls.
 
-4. **State what is NOT auto-deleted.**
-   DuckDB cache / session history (manual DELETE ALL button only); `LIVE_PAINT_CAPTURE_MAX_GB` is warn-only and never deletes; today's ET file and the active log file are never pruned; stall dumps keep newest 50 / max 7 days.
+4. **State what is NOT auto-deleted.** Local cache / session history (manual delete control only), any warn-only size cap, today's active file, and the currently open log are typically excluded — verify each in code rather than assuming.
 
-5. **Note timing interactions.**
-   The age-prune runs once per ET day after 16:10 ET — about five minutes before the 16:15 ET sleep close. If moving the close, give the prune headroom; size-cap prunes run every disk-loop tick while awake.
+5. **Note timing interactions.** An age prune usually runs once per local day at a fixed off-hours time, shortly before the session-close action; if the close moves, keep the prune earlier so it still has headroom. Size-cap prunes run every disk-loop tick while the process is awake. State times in the timezone the schedule is declared in.
 
 6. **Report defaults vs live knobs, what is deleted / on what schedule / what is excluded, plus one caveat line.**
    Code read from local HEAD may differ from the deployed production sha; flag the gap.
 
 ## Pitfalls (imperative + why)
 
-- Do not assume no retention because no env var is set — Python defaults run (30 days / 2 GiB / 16:10 ET). Knob absence means defaults are active, not that nothing is deleted.
-- Do not treat `LIVE_PAINT_CAPTURE_MAX_GB` as a delete cap — its docstring states warn-only; it never deletes.
-- Do not call pack build/download routes while verifying retention — those kick builds; this task is read-only.
+- Do not assume no retention because no env var is set — Python defaults run. Knob absence means defaults are active, not that nothing is deleted.
+- Do not treat a size-cap knob as a delete cap without reading its docstring — some are warn-only and never delete.
+- Do not call build, export, or download routes while verifying retention — those kick builds; this task is read-only.
 - Verify against the deployed code sha, not only local HEAD; retention modules are long-stable but flag the sha gap as a caveat.
-- Use ET for every time. Never print, paste, or log secret key values — shell expansion only.
+- Use one declared timezone for every time you quote. Never print, paste, or log secret key values — shell expansion only.
 
 ## User preferences
 
@@ -55,4 +50,4 @@ The user asks whether the dashboard auto-deletes its data, what is purged on wha
 
 ## Related
 
-- `references/retention-defaults.md` — knob, default, module, guard table.
+- `references/retention-defaults.md` — knob kind, default, module role, guard table.

@@ -10,7 +10,7 @@ Parallel is built as a retrieval and research layer **for AI agents**, not for h
 - **Multi-hop internal fan-out.** A single `web_research` call decomposes the question and runs dozens of searches internally (30+ observed in practice at high effort), then synthesizes with inline citations. The host does not pay the orchestration cost of that fan-out itself.
 - **Character-level citations.** Answers come with citation annotations at exact character offsets, so claims can be verified against sources programmatically — the reason `gksa/envelope.py` can extract auditable evidence instead of prose soup.
 - **A dedicated Extract API.** Parallel, Exa and Tavily have extraction; Perplexity is search-only. Extraction is what makes primary-source verification cheap: exact wording from a known URL without scraping.
-- **Deep research as a service.** The Task API (`pro`/`ultra`) produces analyst-grade reports from a natural-language question, compressing hours of manual research into minutes, asynchronously.
+- **Deep research as a service.** The Task API (`pro`/`ultra`) produces **cited** research reports from a natural-language question — every load-bearing claim carrying its source URL and date, checkable against the cited page — compressing hours of manual research into minutes, asynchronously.
 - **Cost-performance position.** Per Parallel's published agentic benchmarks (parallel.ai/benchmarks, September 2026, LLM-judged):
 
   | Benchmark | Parallel result | Best competitor comparison |

@@ -23,7 +23,7 @@ Full docs: https://hermes-agent.nousresearch.com/docs/integrations/providers
 | alibaba (+coding-plan) | API key | `DASHSCOPE_API_KEY` / `ALIBABA_CODING_PLAN_API_KEY` |
 | xiaomi | API key | `XIAOMI_API_KEY` |
 | huggingface | Token | `HF_TOKEN` |
-| fireworks / novita / nvidia / deepinfra / gmi / arcee / stepfun / upstage / kilocode / ai-gateway / opencode-zen / opencode-go / ollama-cloud | API key | `<NAME>_API_KEY` |
+| fireworks / novita / nvidia / deepinfra / gmi / arcee / stepfun / upstage / ai-gateway / opencode-zen / opencode-go / ollama-cloud | API key | `<NAME>_API_KEY` |
 | bedrock / vertex / azure-foundry | Cloud SDK / key | AWS SDK creds / Vertex ADC / `AZURE_FOUNDRY_API_KEY` |
 | custom | Config | `model.base_url` + `model.api_key` in config.yaml |
 
@@ -118,13 +118,13 @@ a different failure.
      stack (see "Proving which provider a call hit").
    - DeepSeek: `https://api.deepseek.com/user/balance` → `total_balance` /
      `topped_up_balance`.
-   - Kilo (kilocode): base_url `https://api.kilo.ai/api/gateway`, key
-     `KILOCODE_API_KEY`. `GET /models` returns the catalog;
-     `GET https://api.kilo.ai/api/profile` returns the owning account.
-     The gateway serves ONLY `/chat/completions`, `/responses`, `/messages` —
+   - Router gateways: read the provider's own catalog for its base URL and key
+     env name. `GET /models` returns the catalog; a profile/account endpoint
+     returns the owning account.
+     A gateway may serve ONLY `/chat/completions`, `/responses`, `/messages` —
      anything else answers `error_type: invalid_path`, which is a wrong path,
-     not a bad credential; don't read it as auth failure. Its key is a JWT:
-     base64-decode segment 2 and read `exp` for expiry (and `kiloUserId`).
+     not a bad credential; don't read it as auth failure. If the key is a JWT:
+     base64-decode segment 2 and read `exp` for expiry (and the user-id claim).
 2. **One live completion** with a tiny `max_tokens` — proves auth + model id +
    billing in one call, and the response `usage.cost` gives real pricing.
 3. **Through Hermes's own resolution layer**:

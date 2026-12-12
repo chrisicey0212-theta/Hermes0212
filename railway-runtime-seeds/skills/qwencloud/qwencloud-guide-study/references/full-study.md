@@ -15,7 +15,7 @@ All probes used the OpenAI Python SDK (2.54.0) with `CUSTOM_PROVIDER_API_KEY` fr
 | A2 | Responses `tools=[code_interpreter]` | **WORKS** | `code_interpreter_call`; 17⁴=83521 correct; usage 544/68/26/612 |
 | A3 | Responses `web_extractor` ALONE | **400** | `InternalError.Algo.InvalidParameter: The web_extractor tool must be executed with web_search` |
 | A4 | Responses `web_search`+`web_extractor` | **WORKS** | `web_extractor_call`; correctly summarized the getting-started introduction page |
-| A5 | Responses `web_search`+`code_interpreter` in ONE call | **WORKS** | fetched live SPX 7,297.07 (Dec 7 2026), computed 2% = 145.9414 server-side |
+| A5 | Responses `web_search`+`code_interpreter` in ONE call | **WORKS** | fetched a live numeric value server-side (Dec 7 2026) and computed a percentage on it in the same call |
 | A6 | Chat Completions + `enable_search`/`search_options` (qwen4-max & deepseek-v4.1-flash-1017; stream/non-stream; with/without tools) | **SILENTLY IGNORED on Token Plan host** | 200 OK but prompt_tokens ≈485–673 (no search context injected), zero search markers, model self-reports it cannot browse |
 | A7 | Chat + `search_strategy=agent_max` on qwen4-max | **400** | explicit "does not support the 'agent' search strategy" |
 | A8 | Regional host `ap-southeast-1.maas.qwencloudapi.com` with sk-sp- key | **401 Invalid API-key** | documented key/region pairing rule |
@@ -1735,7 +1735,6 @@ All probes used the OpenAI Python SDK (2.54.0) with `CUSTOM_PROVIDER_API_KEY` fr
 
 - ✅ https://docs.qwencloud.com/developer-guides/clients-and-developer-tools/hermes-agent
 
-- ✅ https://docs.qwencloud.com/developer-guides/clients-and-developer-tools/kilo-cli
 
 - ✅ https://docs.qwencloud.com/developer-guides/clients-and-developer-tools/openclaw
 
@@ -2028,7 +2027,7 @@ Sources: batch2-reader-0.md, batch2-reader-1.md.
 `cache_control: {"type":"ephemeral"}` on array-form content blocks; min 1024 tokens; max 4 markers; TTL 5 min renewed on hit; creation +25%, hits at 10% of input price (one hit breaks even); explicit and implicit cache mutually exclusive per request; Qwen3.5+ = message-level breakpoints only (multiple system messages merge); pre-Qwen3.5 supports content-level (intra-message) breakpoints; tool definitions are part of the cached prefix — any tool-order/field-order change breaks hits; ordering: system persona → tools → project context → conversation. Verify via `usage.prompt_tokens_details.cached_tokens` (OpenAI) / `cache_read_input_tokens` (Anthropic). Source: batch2-reader-9.md.
 
 ### G5. qwen4-max output/recovery mechanics
-1M context; max output 131,072 non-thinking, 262,144 thinking+answer combined; defaults reasoning_effort=high, thinking_budget=131072. Partial mode (`partial: true` on trailing assistant message) supported on qwen4-max **in non-thinking mode only** (thinking mode does NOT support prefix continuation) → recover `finish_reason=length` by re-sending truncated text as prefix; response contains ONLY the continuation. Client-side caps are a recurring trap: Claude Code needs CLAUDE_CODE_MAX_OUTPUT_TOKENS=131072; OpenCode/Kilo default 32000; Qwen Code 32768. Codex catalog declares supports_parallel_tool_calls=false for all models. Sources: batch2-reader-0.md, batch2-reader-1.md, batch2-reader-6.md.
+1M context; max output 131,072 non-thinking, 262,144 thinking+answer combined; defaults reasoning_effort=high, thinking_budget=131072. Partial mode (`partial: true` on trailing assistant message) supported on qwen4-max **in non-thinking mode only** (thinking mode does NOT support prefix continuation) → recover `finish_reason=length` by re-sending truncated text as prefix; response contains ONLY the continuation. Client-side caps are a recurring trap: Claude Code needs CLAUDE_CODE_MAX_OUTPUT_TOKENS=131072; some terminal coding agents default to 32000; Qwen Code 32768. Codex catalog declares supports_parallel_tool_calls=false for all models. Sources: batch2-reader-0.md, batch2-reader-1.md, batch2-reader-6.md.
 
 ### G6. Third-party model quirks
 glm-5.3: thinking-only — enable_thinking=false is silently IGNORED; tool_stream defaults TRUE (incremental tool-call args — single-chunk parsers break); max_tokens must be int (boolean true is read as 1 → truncated output). ZHIPU/GLM-5.3 (marketplace-activated, distinct offering): reasoning_effort default **max**; passing thinking disabled FAILS the request (hard error, not a no-op); no web search on any GLM/ZHIPU model. Chain-of-thought bills as output tokens on all third-party pages. Rate limits published only for MiniMax (500 RPM / 1M TPM) and Vidu (300 RPM). Source: batch2-reader-7.md.

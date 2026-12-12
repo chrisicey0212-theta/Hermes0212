@@ -14,7 +14,7 @@ metadata:
 
 ## When to Use
 
-Use when calling DeepSeek's native API directly (not via a router such as Kilo), especially for thinking/reasoning models and for politically sensitive questions where DeepSeek's native policy may refuse what a gateway answers.
+Use when calling DeepSeek's native API directly (not via a router gateway), especially for thinking/reasoning models and for politically sensitive questions where DeepSeek's native policy may refuse what a gateway answers.
 
 Endpoint: `https://api.deepseek.com/chat/completions` (OpenAI-compatible); Anthropic format at `https://api.deepseek.com/anthropic`. Auth: `Authorization: Bearer $DEEPSEEK_API_KEY`.
 
