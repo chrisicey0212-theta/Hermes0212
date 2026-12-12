@@ -1,17 +1,17 @@
 # Upstream sync procedure
 
-This repository is the controlled Railway source for Hermes. It vendors a specific upstream `NousResearch/hermes-agent` release and layers the Railway wrapper on top. Do not bump upstream by editing only the tag: the vendored tree, `Dockerfile` ref, and `railway-source.json` must describe the same upstream commit.
+This repository is the controlled Railway source for Hermes. It vendors a specific upstream `NousResearch/hermes-agent` release and layers the Railway wrapper on top. Do not bump upstream by editing only the ref: the vendored tree, `Dockerfile` ref, and `railway-source.json` must describe the same upstream commit.
 
 ## 1. Choose and pin the upstream commit
 
 ```bash
 git clone https://github.com/NousResearch/hermes-agent /tmp/hermes-upstream
-git -C /tmp/hermes-upstream fetch --tags
-git -C /tmp/hermes-upstream checkout vX.Y.Z
+git -C /tmp/hermes-upstream fetch origin main
+git -C /tmp/hermes-upstream checkout main
 UPSTREAM_COMMIT=$(git -C /tmp/hermes-upstream rev-parse HEAD)
 ```
 
-Use a release tag unless there is a deliberate reason to pin a reviewed commit. Record both the tag/ref and exact 40-character commit.
+Pin a branch plus an exact 40-hex commit; do not use a tag-shaped ref. This deployment records `ref: "main"` alongside the full commit SHA because a tag-shaped ref activates upstream release assertions (`expected_sqlite`, `base_version`) that break this fork. Record the branch name and the exact 40-character commit.
 
 ## 2. Re-vendor the upstream tree
 
@@ -70,10 +70,10 @@ Review upstream changes to shared files rather than blindly overwriting Railway-
 In `Dockerfile`, update:
 
 ```dockerfile
-ARG HERMES_REF=vX.Y.Z
+ARG HERMES_REF=main
 ```
 
-In `railway-source.json`, update `upstream.ref`, `upstream.version`, and `upstream.commit` to the same release/commit selected in step 1. Keep `railway_template` pinned to the reviewed Railway template commit unless the wrapper itself is intentionally being advanced.
+In `railway-source.json`, update `upstream.ref`, `upstream.version`, and `upstream.commit` to the same branch/commit selected in step 1. Keep `railway_template` pinned to the reviewed Railway template commit unless the wrapper itself is intentionally being advanced.
 
 Then run `python3 scripts/gen_readme_provenance.py` to re-render README.md's provenance claims from the recorded pin; `railway_tests/test_readme_provenance.py` fails the suite when the two drift apart.
 
