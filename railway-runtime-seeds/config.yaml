@@ -762,6 +762,12 @@ memory:
   # every N user turns. Set to 0 to disable. Only active when memory is enabled.
   nudge_interval: 10        # Nudge every 10 user turns (0 = disabled)
 
+  # Memory provider. Honcho is external, workspace-scoped storage, so it is
+  # unaffected by model or session changes; this line is what makes a FRESH
+  # volume come up with it (start.sh reinstalls the catalog plugin when the
+  # directory is absent and HONCHO_API_KEY is set).
+  provider: honcho
+
 # =============================================================================
 # Session Continuity (Messaging Platforms)
 # =============================================================================
