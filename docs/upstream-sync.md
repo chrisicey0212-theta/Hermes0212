@@ -1,6 +1,6 @@
 # Upstream sync procedure
 
-This repository is the controlled Railway source for Hermes. It vendors a specific upstream `NousResearch/hermes-agent` release and layers the Railway wrapper on top. Do not bump upstream by editing only the ref: the vendored tree, `Dockerfile` ref, and `railway-source.json` must describe the same upstream commit.
+This repository is the controlled Railway source for Hermes. It vendors a specific upstream `NousResearch/hermes-agent` commit, pinned by branch plus 40-hex SHA, and layers the Railway wrapper on top. Do not bump upstream by editing only the ref: the vendored tree, `Dockerfile` ref, and `railway-source.json` must describe the same upstream commit.
 
 ## 1. Choose and pin the upstream commit
 
@@ -28,6 +28,7 @@ Copy the upstream checkout into a clean branch of this repository while preservi
 - `railway-runtime-seeds/`
 - `railway-source.json`
 - `.github/workflows/railway-validation.yml`
+- fork-owned scripts: `scripts/gen_readme_provenance.py`, `scripts/export_runtime_seed.py`
 - Railway-specific documentation and README content
 
 A typical `rsync` invocation is:
@@ -49,6 +50,7 @@ rsync -a --delete \
   --exclude='railway-runtime-seeds/' \
   --exclude='railway-source.json' \
   --exclude='scripts/gen_readme_provenance.py' \
+  --exclude='scripts/export_runtime_seed.py' \
   --exclude='docs/' \
   --exclude='CHANGELOG.railway.md' \
   --exclude='AGENTS.md' \

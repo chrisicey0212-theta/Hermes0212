@@ -149,7 +149,7 @@ Open `http://localhost:8080` and log in with `admin` / `changeme`.
 
 ## Updating Hermes
 
-This repository vendors a specific Hermes Agent release<!-- upstream-pin:begin --> (`main` at `bbc3fbe4eff6b2edb5716ed908f6182d6b297a9d`, version `1.0.2+main.bbc3fbe4`)<!-- upstream-pin:end --> and the Docker build uses that checked-out tree directly. The pin is a branch and exact commit, not a release tag. To upgrade:
+This repository vendors a specific Hermes Agent commit<!-- upstream-pin:begin --> (`main` at `bbc3fbe4eff6b2edb5716ed908f6182d6b297a9d`, version `1.0.2+main.bbc3fbe4`)<!-- upstream-pin:end --> and the Docker build uses that checked-out tree directly. The pin is a branch and exact commit, not a release tag. To upgrade:
 
 1. Import the new upstream Hermes release into this repository.
 2. Apply or re-check the Railway wrapper compatibility changes described in `CHANGELOG.railway.md`.

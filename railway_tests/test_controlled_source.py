@@ -29,6 +29,10 @@ class ControlledSourceTests(unittest.TestCase):
         self.assertIsNotNone(match)
         provenance = json.loads((ROOT / "railway-source.json").read_text())
         self.assertEqual(provenance["upstream"]["ref"], match.group(1))
+        # A tag-shaped ref (v1.0.2) would trip the release assertions in
+        # template_helpers/build_hermes_image.py (expected_sqlite/base_version);
+        # this deployment pins a branch plus a full commit.
+        self.assertNotRegex(provenance["upstream"]["ref"], r"^v\d")
         self.assertRegex(provenance["upstream"]["commit"], r"^[0-9a-f]{40}$")
         self.assertRegex(provenance["railway_template"]["commit"], r"^[0-9a-f]{40}$")
 
