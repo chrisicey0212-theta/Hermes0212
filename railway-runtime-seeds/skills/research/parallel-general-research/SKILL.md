@@ -1,6 +1,6 @@
 ---
 name: parallel-general-research
-description: "News/research reports, citations, 中文 tone rules."
+description: "Use when researching general topics or Chinese tone rules."
 version: 1.0.0
 author: chrisicey0212-theta
 license: MIT
@@ -109,7 +109,7 @@ Before searching, silently establish the research contract:
 
 If one missing detail materially changes the research direction, ask **one** concise clarification question. Otherwise proceed with explicit assumptions rather than interrogating the user.
 
-Use a Gemini Deep Research-style loop, but do not expose private chain-of-thought:
+Run this seven-step loop, but do not expose private chain-of-thought:
 
 1. **Frame** — restate the task internally as answerable subquestions.
 2. **Plan** — identify what evidence would confirm or disconfirm each subquestion.
@@ -129,13 +129,13 @@ Use a Gemini Deep Research-style loop, but do not expose private chain-of-though
 | Read known URLs | `web_fetch` | Extract API | Need exact wording, full context, PDFs, or primary documents |
 | Complete cited answer to one question | `web_research` | Responses API | Fastest path for multi-hop research; default for many user requests |
 | Typed choice/probability/score | `web_decisions` | Decisions API | Auxiliary evidence for a bounded decision, not the final report by itself |
-| Deep asynchronous report | direct Task API | Task API | Large analyst-grade report where minutes of latency are acceptable |
+| Deep asynchronous report | direct Task API | Task API | Large cited report where minutes of latency are acceptable |
 
 Tool names can vary slightly by host. Inspect the connected MCP catalog and use the closest equivalent.
 
 ### Host-native search split
 
-Some hosts have a capable built-in web search and page reader (for example Devin's builtin `web_search`/`web_get_contents`). Using them costs nothing extra and adds no Parallel latency, so **do not route every lookup through Parallel** when such a host engine exists. Split the work:
+Some hosts have a capable built-in web search and page reader (for example a host's builtin `web_search`/`web_get_contents`). Using them costs nothing extra and adds no Parallel latency, so **do not route every lookup through Parallel** when such a host engine exists. Split the work:
 
 - **Host-native engine:** simple facts and current facts, single targeted retrieval for one missing angle or counterargument, freshness checks, reading specific known URLs (including user-supplied ones), and verification reads of individual high-authority pages.
 - **Parallel:** multi-hop synthesis (`web_research`), contested questions needing broad systematic coverage, deep dives, and any retrieval where the host engine returns thin or no results.
@@ -470,7 +470,7 @@ Read [latency and speed](references/latency-and-speed.md) before any multi-call 
 - Use `web_search` when excerpts are enough.
 - Use `web_fetch` only for important URLs.
 - Use `web_research low` for simple facts, `medium` by default, and reserve `high` for genuinely complex synthesis.
-- Use Task API `pro`/`ultra` only when the user wants deep research or the task justifies asynchronous analyst-grade work.
+- Use Task API `pro`/`ultra` only when the user wants deep research or the task justifies a large asynchronous report.
 - Avoid repeated full-page extraction.
 - Reuse `previous_response_id` for follow-up research instead of restarting broad research from scratch. If the organization has Zero Data Retention (ZDR), statefulness is disabled and the ID cannot resolve; in that case write each follow-up as a self-contained prompt that restates the needed prior context and citations.
 

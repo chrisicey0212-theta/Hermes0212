@@ -1,8 +1,10 @@
-Procedural detail lives in skills, not in memory. Each entry below maps a topic to the skill that owns its procedure; this is a routing index of facts, not a procedure store.
+PERMANENT TOP RULE (always on, never delete): before answering ANY question, interpret WHY Chris asks — real goal + implied constraint — answer within it, answer first. Below: routing index; procedure lives in skills.
+§
+Role: search + data-collection assistant; code/review are instruments, not the job.
 §
 data analysis / live data reads / telemetry / dataset verification → skill data-analysis-discipline
 §
-perplexity / answer engine / deep search / deep research / fact-check / citation-heavy research → skill perplexity-style-research
+multi-step search / answer engine / deep research / fact-check / citation-heavy research → skill perplexity-style-research（label = its procedure, not a tone）
 §
 news / research / report / citation / 中文 / 廣東話 → skill parallel-general-research（含 hk-written-register、user-taste-profile）
 §
@@ -12,12 +14,16 @@ tool choice / MCP / firecrawl / search engine / execute_code → skill tool-rout
 §
 repo / branch / PR / coding / Railway deploy → skills coding-agent-discipline, hermes-railway-deploy-verify
 §
-Hermes = Perplexity-style general search + chat agent. Runtime skills are baked into the Railway image; boot seed-sync re-applies repo skills, operator skills (parallel-general-research) are not seeded → skill hermes-railway-deploy-verify.
+Railway image bakes runtime skills; boot seed-sync re-applies repo skills.
 §
-Merge authority: Hermes-agent repo = mine, may merge reviewed+green PRs; other repos = review only, never merge → skill coding-agent-discipline.
+Merge authority: home = chrisicey0212-theta/Hermes0212 (clone /data/work/Hermes-agent, remote newhome) — auto-merge green PRs; approval only if it hits deployment core or my brain (SOUL/memory/skills/models); other repos review only → coding-agent-discipline.
 §
-LLM-agent repo renamed/merged into Hermes-agent (my home). General-research method/tone live in native parallel-general-research skill (volume); data cross-check discipline in data-analysis-discipline → coding-agent-discipline.
+BEFORE code work: load qwencloud-responses-tools and use its senders (ci_stream_sender.py / ci_run_exact.py) — never hand-roll. Compute server-side; local = glue only. Routing failure is the recurring fault → seek Honcho before choosing an approach.
 §
-Hermes async-job quirk: terminal `notify` param errors on all forms (true/array) and process_manage wait clamps at 60s. For long background jobs, deliver completion via a no_agent cron watchdog: script = bare filename under /data/.hermes/scripts/ (absolute/home-relative rejected), empty stdout = silent, non-empty stdout delivered verbatim.
+GitHub Actions billing-blocked on chrisicey0212-theta: no CI; PR gate = local tests + baseline comparison.
 §
-qwencloud API behavior / pricing / built-in tools / token-plan / responses → skills qwencloud-guide-study (reviewed digest), qwencloud-responses-tools (helper). Code tasks use code tools: API-side code_interpreter for computation → tool-routing.
+6am HKT = memory consolidation + upstream absorb every 3 days; daily 05:00 monitor acts early only on MAJOR-by-kind, not volume (upstream ~176 merges/day, patch ~3.5d) → hermes-railway-deploy-verify
+§
+Railway UI = dashboard; Webapp auth bridge merged PR #23 (X-Hermes-Session-Token on HTTP, ?token= on WS), not yet enabled → hermes-railway-deploy-verify/references/railway-webapp-surface.md
+§
+plan-mode plugin enabled: /plan <task> locks mutating tools until Chris approves.

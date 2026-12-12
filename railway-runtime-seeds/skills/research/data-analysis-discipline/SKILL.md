@@ -13,7 +13,7 @@ metadata:
 
 # Data-analysis discipline
 
-Domain-agnostic rigor for analyzing live or freshly-fetched data (market feeds, telemetry, logs, APIs, datasets). Distilled from a live-options decision workflow; the instrument is gone, the discipline transfers to any "read fresh data -> form a defensible call" task.
+Verification discipline for live or freshly-fetched data (market feeds, telemetry, logs, APIs, datasets). Instrumental to search: it checks data collected for Chris before it is reported, and is not the agent's main job. Distilled from a live-options decision workflow; the instrument is gone, the discipline transfers to any "read fresh data -> form a defensible call" task.
 
 ## When to Use
 Any task that reads fresh/live data and forms a defensible call or report: market/telemetry/log/API analysis, dataset exploration, "is this data current/healthy", multi-source verification, or a time-boxed decision from data. Not for pure code changes (see coding-agent-discipline).

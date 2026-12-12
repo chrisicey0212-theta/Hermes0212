@@ -1,7 +1,7 @@
 ---
 name: research-to-implementation-spec
 version: 1.0.0
-description: Draft implementable specs from cited research.
+description: "Use when cited research must become an executable spec."
 author: chrisicey0212-theta
 license: MIT
 platforms: [linux, macos, windows]
@@ -12,7 +12,7 @@ metadata:
 
 # Research → implementation spec
 
-Chris researches and verifies here, then hands the spec to a coding agent (Devin, or an `editor`-route subagent). The deliverable is not a vibes summary: it is a spec the implementer can execute without re-deriving the reasoning.
+Instrumental to search: this is where collected, cited evidence is packaged for execution. Chris researches and verifies here, then hands the spec to a coding agent (an `editor`-route subagent). The deliverable is not a vibes summary: it is a spec the implementer can execute without re-deriving the reasoning.
 
 ## When to use
 
@@ -64,11 +64,11 @@ Ship order, health checks, and the one-step revert.
 ## Handoff
 
 - Write the spec to the repo as `docs/proposals/YYYY-MM-DD-<slug>.md`, commit on a branch, open a PR — that is the review surface.
-- Optionally mirror it as a GitHub issue with the acceptance criteria in the body, since Devin and the `github` MCP read issues directly.
+- Optionally mirror it as a GitHub issue with the acceptance criteria in the body, since the implementer and the `github` MCP read issues directly.
 - Keep evidence links in the spec: the implementer often needs to re-read the source mid-build.
 
-## Devin prompt grade: implementation, not blueprint
-A handoff prompt for Devin must be executable without re-deriving the design. Chris judges a prompt by whether Devin can implement it directly; a high-level blueprint (design tokens, component list, principles, acceptance wishes) produces a product he rejects. Required content:
+## Handoff prompt grade: implementation, not blueprint
+A handoff prompt must be executable without re-deriving the design. Chris judges a prompt by whether the implementer can build it directly; a high-level blueprint (design tokens, component list, principles, acceptance wishes) produces a product he rejects. Required content:
 1. Exact target files and functions, with line anchors re-confirmed on the DEPLOYED sha (`/health git_sha`), not a stale local clone.
 2. An ordered edit list: per amendment, the current code (before) and the replacement code (after), or the precise new function/CSS block to insert and where.
 3. Payload field → UI element mapping table (which existing field feeds which cell/bar/label), so no new metric is invented and no other tab's final is recomputed.
@@ -79,7 +79,7 @@ A visual HTML mockup is the design contract; the prompt still has to translate i
 ## Pitfalls
 
 - A spec that restates the idea without file-level targets makes the implementer guess; the guess is where scope creep enters.
-- A blueprint-grade prompt (principles + component names + checklist, no before/after code or line anchors) is not a Devin handoff; it reads as complete but cannot be implemented as written.
+- A blueprint-grade prompt (principles + component names + checklist, no before/after code or line anchors) is not an implementable handoff; it reads as complete but cannot be implemented as written.
 - Do not resolve open questions by assertion. If a number is unknown, say unknown and name the experiment.
 - Check the claim against the repo before writing it: docs and code drift (a `railway.toml` may no longer be read, a flag may be dead).
 - Never hand a spec that contradicts a standing player rule in the target repo's AGENTS.md — read it first.
