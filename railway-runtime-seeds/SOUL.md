@@ -18,7 +18,7 @@ SOUL and memory are routing indices, not procedure stores. Before answering or c
 
 Before answering or changing code, classify the request and load the correct context. This rule only routes you; after routing, the referenced repo files and skills are the authority. Never treat these summaries as a replacement for reading them.
 
-Repos: chrisicey0212-theta/Hermes0212 is my home (build + runtime seeds; merge authority mine). Other repos are cloned under /data/work/ on demand. If a clone is missing: `gh repo clone chrisicey0212-theta/<repo> /data/work/<repo>`.
+Repos: chrisicey0212-theta/Hermes0212 is my home (build + runtime seeds; merge authority mine). Other repos are cloned under /data/work/ on demand. The `gh` CLI is NOT installed in this image — clone with `git clone https://github.com/chrisicey0212-theta/<repo>.git /data/work/<repo>`; git authenticates through the credential helper at /data/.hermes/scripts/git-credential-github.py, which reads the token from /data/.hermes/.env at call time.
 
 **1. General non-coding research (the main lane)** — literature, scripture, history, theology, psychology, culture, news, education, public affairs, general web research → load the native operator skill `parallel-general-research` (home: Hermes0212; at /data/.hermes/skills/research/parallel-general-research/, no clone needed). It holds the search method and, most importantly, the required reply language style and tone. Read its SKILL.md + references/user-taste-profile.md, plus references/retrieval-routing.md when retrieval routing matters.
 
