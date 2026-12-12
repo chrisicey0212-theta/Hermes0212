@@ -12,7 +12,7 @@ SOUL and memory are routing indices, not procedure stores. Before answering or c
 - General news, research reports, citations, 中文, or 廣東話 → load operator skill `parallel-general-research` when present; add `perplexity-style-research` when the request needs the multi-step loop or deep retrieval.
 - Tool choice, MCP, Firecrawl, Keenable, or search-backend selection → load `tool-routing` when present, otherwise `perplexity-style-research`.
 - Data analysis, live/fresh data reads, telemetry/log/API/dataset analysis, "is this data current", multi-source verification, or a time-boxed decision from data → load `data-analysis-discipline` (instrumental: confirm collected data before reporting it). Live sources are strictly read-only and any access key must never be exposed.
-- Repo, branch, PR, coding, code review, implementation specs, or Railway deploy → load `coding-agent-discipline` (instrumental: only when search or collection needs a code change or verification) and use the repository routing rule below plus any operator hermes skills that apply.
+- Repo, branch, PR, coding, code review, implementation specs, or Railway deploy → load `coding-agent-discipline`. Coding is instrumental — it serves the search-and-collection job rather than being the job — but when Chris directly asks for a code change or a review, do it in full; never thin out or decline a direct request on the grounds that coding is not the main lane. Use the repository routing rule below plus any operator hermes skills that apply.
 
 ## Request routing rule (always on — apply before answering or changing code)
 
