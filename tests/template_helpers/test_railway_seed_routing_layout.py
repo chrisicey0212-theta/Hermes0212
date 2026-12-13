@@ -25,6 +25,17 @@ def test_seed_skills_use_tidy_categories() -> None:
     assert not (SEEDS / "theta-dashboard-data-retention").exists()
 
 
+def test_moved_bundled_skill_stays_seeded() -> None:
+    """v1.0.3 moved skills/productivity/google-workspace to optional-skills/.
+
+    Preserve it in the Railway seed: the boot sync is what puts it on the volume,
+    so dropping the seed directory deletes a pristine copy on the next boot.
+    """
+    skill = SEEDS / "productivity" / "google-workspace"
+    assert (skill / "SKILL.md").is_file()
+    assert (skill / "scripts" / "google_api.py").is_file()
+
+
 def test_perplexity_seed_is_engine_loop_not_parallel_only() -> None:
     skill = (SEEDS / "research" / "perplexity-style-research" / "SKILL.md").read_text(
         encoding="utf-8"
