@@ -13,6 +13,19 @@ Verified marketplace-code -> source mapping and recommendation for choosing or s
 - Need zero repo maintenance, update by image tag, keep `/data` -> **lovexbytes (`hermes-railway-template`)**; confirm its boot logic first.
 - Any `/opt/data`-mount template -> only for a fresh deploy or after `HERMES_HOME` migration.
 
+## Forking the official repo directly (not a marketplace template)
+
+Pointing the service at a fork of `NousResearch/hermes-agent` — rather than at a marketplace template — is the worst of the source-switch options. Verified against the official v1.0.2 tree; re-verify with `git ls-tree` / `git show <ref>:Dockerfile` / `git show <ref>:docker/s6-rc.d/dashboard/run` before repeating the answer.
+
+- **Wrong home.** The Dockerfile sets `HERMES_HOME=/opt/data`, `HERMES_WRITE_SAFE_ROOT=/opt/data`, `HOME=/opt/data`, and `VOLUME ["/opt/data"]`. A `/data` mount is never read, so boot is amnesiac — no `config.yaml`, `.env`, Telegram token, SOUL, or `state.db` — and anything it writes lands outside the volume and dies on redeploy.
+- **No gateway.** `CMD []` plus the wrapper rule "no args → exec `hermes`" runs the bare CLI; the `main-hermes` s6 service documents itself as a no-op that sleeps forever. Per-profile gateways register dynamically, so nothing is configured to serve Telegram.
+- **No dashboard.** `docker/s6-rc.d/dashboard/run` exits 0 (its finish returns 125 = permanent failure, do not restart) unless `HERMES_DASHBOARD` is truthy. When enabled it binds `HERMES_DASHBOARD_PORT` default **9119**, not 8642, and fails closed on non-loopback binds without `HERMES_DASHBOARD_BASIC_AUTH_USERNAME`+`_PASSWORD` or `HERMES_DASHBOARD_OAUTH_CLIENT_ID`; `HERMES_DASHBOARD_INSECURE` is accepted and ignored.
+- **No Railway layer.** Zero files in the upstream tree match "railway" — no `railway.toml`, `start.sh`, `server.py`, `template_helpers`, `railway-runtime-seeds`. The wrapper's `ADMIN_PASSWORD`/`ADMIN_USERNAME` are meaningless there, and the domain's targetPort 8642 points at nothing.
+- **s6 supervision expects PID 1.** The dispatcher falls back for wrapped runtimes but warns that supervised services are unavailable.
+- **Heavier build.** ~600-line multi-stage Dockerfile with separate frontend, webapp and icons stages plus Playwright browsers — far costlier than the wrapper build.
+- **Public by construction.** A GitHub fork of a public repo cannot be made private, so any commit pushed to it is public.
+- **Outcome to report:** the deployment builds and looks live but serves nothing, while the real brain sits untouched on the volume. Not data loss — recoverable by switching the source back to the operator repo.
+
 ## Notes
 - The bulk of template `.py` (server.py, template_helpers, ~3.6k vendored core) is the application/template, present in every Hermes template — not "extra". "Extra" relative to the template = fork-specific image code (gone on switch to template) vs volume custom code (survives).
 - Provider defaults differ per template, but an existing volume's `config.yaml` wins, so the provider is not re-pointed by a switch.
