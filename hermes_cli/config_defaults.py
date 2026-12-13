@@ -1581,9 +1581,6 @@ DEFAULT_CONFIG: dict[str, Any] = {
             # CJK stays on legacy MarkdownV2 (Telegram Desktop/macOS garbles rich CJK, #47653);
             # set True on an unaffected client to get native rich tables for CJK.
             "allow_cjk_rich_messages": False,
-            # 🔈 Listen: a one-glyph inline button on each assistant reply that reads it aloud on tap
-            # (free Edge TTS by default). false detaches the button and disables the handler.
-            "listen_button": True,
             "dm_topic_auto_transfer": False,  # /topic mode: root-DM message opens a fresh topic
         },
     },

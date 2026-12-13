@@ -52,13 +52,10 @@ async def edit_overflow_split(
     delivered_chunks = [first_chunk]
     prev_id = message_id
     thread_id = adapter._metadata_thread_id(metadata)
-    for chunk_index, chunk in enumerate(chunks[1:], start=2):
+    for chunk in chunks[1:]:
         reply_to_id = int(prev_id) if prev_id else None
         thread_kwargs = adapter._thread_kwargs_for_send(chat_id, thread_id, metadata, reply_to_message_id=reply_to_id)
-        # The 🔈 Listen row rides only the LAST bubble of a finalized split, where the full answer ends.
-        reply_markup = adapter._listen_reply_markup() if finalize and chunk_index == len(chunks) else None
-        sent_msg = await adapter._send_overflow_continuation(
-            chat_id, chunk, reply_to_id, thread_kwargs, thread_id, metadata, finalize, reply_markup=reply_markup)
+        sent_msg = await adapter._send_overflow_continuation(chat_id, chunk, reply_to_id, thread_kwargs, thread_id, metadata, finalize)
         flood = sent_msg if isinstance(sent_msg, SendResult) else None  # flood-refused: the caller holds off
         if sent_msg is None or flood:
             # Partial delivery: do NOT report success — the consumer would treat it as final delivery.
