@@ -1,0 +1,66 @@
+{
+  "schema": 1,
+  "note": "Paths that exist only because this repo is a Railway deployment fork. An upstream absorb can delete or overwrite them. template_helpers/fork_guard.py reads this file; it warns, it never merges anything by itself.",
+  "protect": [
+    {
+      "glob": "start.sh",
+      "severity": "core",
+      "why": "boot sequence: honcho install, injection-cap patch, page-cache guard, seed sync"
+    },
+    {
+      "glob": "server.py",
+      "severity": "core",
+      "why": "fork runtime wiring served by Railway"
+    },
+    {
+      "glob": "Dockerfile",
+      "severity": "core",
+      "why": "image build; the fork installs from requirements.txt, not pyproject extras"
+    },
+    {
+      "glob": "requirements.txt",
+      "severity": "core",
+      "why": "the dependency set the image actually installs"
+    },
+    {
+      "glob": "railway-source.json",
+      "severity": "core",
+      "why": "upstream pin: ref 'main' plus a 40-hex commit; moving it is the real deploy"
+    },
+    {
+      "glob": "template_helpers/**",
+      "severity": "core",
+      "why": "fork-only helpers invoked from start.sh; upstream has no equivalent"
+    },
+    {
+      "glob": "railway-runtime-seeds/**",
+      "severity": "core",
+      "why": "seeds copied onto the volume at boot (SOUL, skills, config)"
+    },
+    {
+      "glob": "railway_tests/**",
+      "severity": "core",
+      "why": "the local merge gate; GitHub Actions is billing-blocked on this account"
+    },
+    {
+      "glob": "tools/cronjob_tools.py",
+      "severity": "high",
+      "why": "carries the fork cron schema override (_cronjob_schema_overrides); upstream v1.0.3 drops it"
+    },
+    {
+      "glob": "skills/**",
+      "severity": "high",
+      "why": "curated skills synced to the volume; upstream moves some to optional-skills/, which deletes them here"
+    },
+    {
+      "glob": "optional-skills/**",
+      "severity": "high",
+      "why": "upstream's new home for moved skills; changes here decide what disappears from the volume"
+    },
+    {
+      "glob": ".github/workflows/**",
+      "severity": "warn",
+      "why": "fork keeps railway-validation.yml only; new workflows will not run on a billing-blocked account"
+    }
+  ]
+}
