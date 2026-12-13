@@ -45,7 +45,7 @@
     {
       "glob": "tools/cronjob_tools.py",
       "severity": "high",
-      "why": "carries the fork cron schema override (_cronjob_schema_overrides); upstream v1.0.3 drops it"
+      "why": "v1.0.3 retired the fork _cronjob_schema_overrides (#95685 -> #161967 regression); the `script` path hint is now the profile-neutral static wording, which satisfies both. Re-check that hint if upstream edits _script_description."
     },
     {
       "glob": "skills/**",
