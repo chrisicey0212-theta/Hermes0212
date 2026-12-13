@@ -1291,11 +1291,6 @@ platform:
     vault_code:
       body: "Reply to this message with the code. Hermes deletes your reply right away and enters the code into the page; the model never sees it."
       delete_failed: "Couldn't delete your reply here. Please delete it yourself."
-    # 🔈 Listen button on assistant replies (platforms.telegram.extra.listen_button).
-    listen:
-      speaking: "Speaking…"
-      failed: "Couldn't generate speech for this message."
-      unavailable: "Text-to-speech is not available right now."
     # Inline-keyboard labels: keep short (2-per-row layout truncates around ~20 chars on mobile).
     # Every toast (answerCallbackQuery) is cut at 200 chars by the adapter.
     approval:

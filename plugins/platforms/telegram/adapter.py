@@ -504,9 +504,6 @@ class TelegramAdapter(TelegramContactMixin, TelegramHeldInboundMixin, TelegramRe
         self._reply_to_mode: str = getattr(config, 'reply_to_mode', 'first') or 'first'
         self._anchor_multipart_replies: bool = self._coerce_bool_extra("anchor_multipart_replies", True)  # #55059
         self._disable_link_previews: bool = self._coerce_bool_extra("disable_link_previews", False)
-        # 🔈 Listen: one-glyph inline button on each final reply that reads it aloud on tap
-        # (telegram_listen.py). On by default; false detaches the button AND disables the handler.
-        self._listen_button_enabled: bool = self._coerce_bool_extra("listen_button", True)
         # Bot API 10.1 Rich Messages render what MarkdownV2 degrades (tables, task lists, <details>, block
         # math). Opt-in: current clients make rich messages hard to copy as plain text. rich_drafts is a
         # separate opt-in (Desktop can leave rich draft frames overlaid): off keeps native draft transport
@@ -1159,17 +1156,6 @@ class TelegramAdapter(TelegramContactMixin, TelegramHeldInboundMixin, TelegramRe
         if LinkPreviewOptions is not None:
             return {"link_preview_options": LinkPreviewOptions(is_disabled=True)}
         return {"disable_web_page_preview": True}
-
-    def _listen_reply_markup(self) -> Any:
-        """🔈 keyboard for a final assistant reply, or None when ``listen_button`` is off.
-
-        Only final replies pass through here (a fresh send with ``notify`` metadata, or a
-        ``finalize`` edit), so tool progress, streaming previews and control cards never carry it.
-        """
-        if not getattr(self, "_listen_button_enabled", False):
-            return None
-        from plugins.platforms.telegram.telegram_listen import with_listen_row
-        return with_listen_row(None)
 
     # --- Bot API 10.1 Rich Messages (sendRichMessage): final/new-message replies opportunistically send
     # RAW agent markdown so tables, task lists, <details>, math render natively; legacy MarkdownV2 send()
@@ -3255,9 +3241,6 @@ class TelegramAdapter(TelegramContactMixin, TelegramHeldInboundMixin, TelegramRe
         cases, flood cap); raises anything the caller's classifier should see."""
         _NetErr, _BadReq, _TimedOut = error_types
         retried_thread_not_found = False
-        # notify = this is the user-visible final answer (base._mark_notify_metadata): the one
-        # send lane that carries the 🔈 Listen row. Streaming previews and diagnostics don't.
-        listen_markup = self._listen_reply_markup() if (metadata or {}).get("notify") else None
         private_dm_topic_send, dm_topic_reply_to_off, reply_to_id = self._chunk_reply_routing(chat_id, reply_to, metadata, thread_id, index)
         if private_dm_topic_send and reply_to_id is None and not dm_topic_reply_to_off:
             return SendResult(success=False, error=self._dm_topic_missing_anchor_error(), retryable=False)
@@ -3271,8 +3254,7 @@ class TelegramAdapter(TelegramContactMixin, TelegramHeldInboundMixin, TelegramRe
             try:
                 send_kwargs = {
                     "chat_id": normalize_telegram_chat_id(chat_id), "reply_to_message_id": reply_to_id, **thread_kwargs,
-                    **self._link_preview_kwargs(), **self._notification_kwargs(metadata),
-                    **({"reply_markup": listen_markup} if listen_markup is not None else {})}
+                    **self._link_preview_kwargs(), **self._notification_kwargs(metadata)}
                 return await self._send_chunk_markdown_or_plain(chunk, send_kwargs), used_thread_fallback
             except _NetErr as send_err:
                 # BadRequest subclasses NetworkError in PTB but is permanent; handle specific cases.
@@ -3439,7 +3421,6 @@ class TelegramAdapter(TelegramContactMixin, TelegramHeldInboundMixin, TelegramRe
         try:
             # Bot API 10.1 rich fast-path; falls through to legacy MarkdownV2 on permanent/capability
             # errors or DM-topic skips; returns directly on success or transient failure (no legacy resend).
-            # The 🔈 Listen row rides the legacy chunk path only: rich_messages is opt-in and off by default.
             rich_result = await send_rich_parts(self, chat_id, content, reply_to, metadata)
             if rich_result is not None:
                 if rich_result.success:
@@ -3528,29 +3509,25 @@ class TelegramAdapter(TelegramContactMixin, TelegramHeldInboundMixin, TelegramRe
         from .telegram_status import send_or_update_status
         return await send_or_update_status(self, chat_id, status_key, content, metadata=metadata)
 
-    async def _edit_text(self, chat_id: str, message_id: str, text: str, parse_mode: Any = None,
-                         reply_markup: Any = None) -> None:
+    async def _edit_text(self, chat_id: str, message_id: str, text: str, parse_mode: Any = None) -> None:
         """``editMessageText`` (normalized ids, ``disable_link_previews`` honoured); ``parse_mode=None`` = plain."""
         kwargs: dict[str, Any] = {"chat_id": normalize_telegram_chat_id(chat_id), "message_id": int(message_id), "text": text, **self._link_preview_kwargs()}
         if parse_mode is not None:
             kwargs["parse_mode"] = parse_mode
-        if reply_markup is not None:
-            kwargs["reply_markup"] = reply_markup
         await _await_with_thread_deadline(
             self._bot.edit_message_text(**kwargs), timeout=_TEXT_SEND_DEADLINE, label="telegram-send", dump_on_blocked_loop=False)
 
-    async def _edit_markdown_or_plain(self, chat_id: str, message_id: str, formatted: str, plain: str, warn_fmt: str,
-                                      reply_markup: Any = None) -> bool:
+    async def _edit_markdown_or_plain(self, chat_id: str, message_id: str, formatted: str, plain: str, warn_fmt: str) -> bool:
         """MarkdownV2 edit, plain fallback on a parse error; True on a "not modified" no-op. Errors propagate."""
         try:
-            await self._edit_text(chat_id, message_id, formatted, ParseMode.MARKDOWN_V2, reply_markup=reply_markup)
+            await self._edit_text(chat_id, message_id, formatted, ParseMode.MARKDOWN_V2)
         except Exception as fmt_err:
             if "not modified" in str(fmt_err).lower():
                 return True
             if getattr(fmt_err, "retry_after", None) is not None or "retry after" in str(fmt_err).lower():
                 raise  # flood, not formatting: a plain re-edit is one more call into the penalty (#76494)
             logger.warning(warn_fmt, self.name, _redact_telegram_error_text(fmt_err))
-            await self._edit_text(chat_id, message_id, plain, reply_markup=reply_markup)
+            await self._edit_text(chat_id, message_id, plain)
         return False
 
     async def _after_legacy_edit(
@@ -3628,12 +3605,9 @@ class TelegramAdapter(TelegramContactMixin, TelegramHeldInboundMixin, TelegramRe
         # clients draw the old layout over the new text. A rejected preview retries as raw text (nothing lost).
         formatted = self.format_message(content)
         plain = (_strip_mdv2(content) if content else content) if finalize else content
-        # finalize = the completed answer: the 🔈 Listen row goes on here (never on a preview edit,
-        # which would drop it again on the next tick anyway).
-        listen_markup = self._listen_reply_markup() if finalize else None
         warn = "[%s] MarkdownV2 edit failed, falling back to plain text: %s"
         try:
-            await self._edit_markdown_or_plain(chat_id, message_id, formatted, plain, warn, reply_markup=listen_markup)
+            await self._edit_markdown_or_plain(chat_id, message_id, formatted, plain, warn)
             await self._after_legacy_edit(chat_id, message_id, content, plain, finalize, _saturated_preview)
             return SendResult(success=True, message_id=message_id)
         except Exception as e:
@@ -3667,7 +3641,7 @@ class TelegramAdapter(TelegramContactMixin, TelegramHeldInboundMixin, TelegramRe
                 logger.warning("[%s] Telegram flood control, waiting %.1fs", self.name, wait)
                 await asyncio.sleep(wait)
                 try:
-                    await self._edit_markdown_or_plain(chat_id, message_id, formatted, plain, warn, reply_markup=listen_markup)
+                    await self._edit_markdown_or_plain(chat_id, message_id, formatted, plain, warn)
                     await self._after_legacy_edit(chat_id, message_id, content, plain, finalize, _saturated_preview)
                     return SendResult(success=True, message_id=message_id)
                 except Exception as retry_err:
@@ -3705,13 +3679,11 @@ class TelegramAdapter(TelegramContactMixin, TelegramHeldInboundMixin, TelegramRe
 
     async def _send_overflow_continuation(
         self, chat_id: str, chunk: str, reply_to_id: Optional[int], thread_kwargs: dict[str, Any],
-        thread_id: Optional[str], metadata: Optional[dict[str, Any]], finalize: bool,
-        reply_markup: Any = None):
+        thread_id: Optional[str], metadata: Optional[dict[str, Any]], finalize: bool):
         """Send one continuation chunk (MarkdownV2 then plain on finalize; raw when streaming); drops the
         reply anchor once on 'reply message not found'. Returns the sent message, the flood-cap result on
         a flood refusal, or None."""
-        base = {**self._link_preview_kwargs(), **self._notification_kwargs(metadata),
-                **({"reply_markup": reply_markup} if reply_markup is not None else {})}
+        base = {**self._link_preview_kwargs(), **self._notification_kwargs(metadata)}
         for use_markdown in (True, False) if finalize else (False,):
             try:
                 if use_markdown:
@@ -4357,11 +4329,6 @@ class TelegramAdapter(TelegramContactMixin, TelegramHeldInboundMixin, TelegramRe
         query = self._dm_prompt_index.track(query, self._bot)
         data = query.data or ""
         cb = self._callback_ctx(query)
-        # 🔈 Listen: speaks the reply the button sits on (telegram_listen.py owns the tap logic).
-        from plugins.platforms.telegram import telegram_listen
-        if data == telegram_listen.LISTEN_CALLBACK_DATA:
-            await telegram_listen.handle_listen_tap(self, query, cb)
-            return
         # Model picker / generic choice picker (/reasoning, /fast) need a chat id.
         for prefixes, handler, states in (
             (("mp:", "mpg:", "mpv:", "mm:", "mc:", "mb", "mx", "mg:"), self._handle_model_picker_callback, "_model_picker_state"),
