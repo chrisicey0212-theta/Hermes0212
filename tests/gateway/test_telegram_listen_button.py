@@ -224,3 +224,96 @@ class TestListenCallback:
 
         assert query.answer.await_count == 1  # denial toast
         adapter.send_voice.assert_not_awaited()
+
+
+# ===========================================================================
+# Profile scope — a shared bot's tapped chat must speak with ITS routed profile
+# ===========================================================================
+
+def _tts_home(root: Path, name: str, provider: str, voice: str) -> Path:
+    """A profile home whose ``tts`` provider/voice are distinguishable from the launch profile."""
+    home = root / name
+    home.mkdir(parents=True, exist_ok=True)
+    (home / "config.yaml").write_text(
+        f"tts:\n  provider: {provider}\n  {provider}:\n    voice: {voice}\n", encoding="utf-8")
+    return home
+
+
+class _RoutingRunner:
+    """Minimal runner: routes a chat to a satellite profile and binds its REAL runtime scope."""
+
+    def __init__(self, homes: dict[str, Path], profile: str = "satellite"):
+        self.homes, self.profile = homes, profile
+        self.scoped_chats: list[str] = []
+
+    def _profile_name_for_source(self, source, adapter_profile=None):
+        return self.profile
+
+    def _async_profile_scope_for_source(self, source):
+        from gateway.run import _async_profile_runtime_scope
+
+        self.scoped_chats.append(str(source.chat_id))
+        return _async_profile_runtime_scope(self.homes[str(source.chat_id)])
+
+
+class TestListenProfileScope:
+    @pytest.mark.asyncio
+    async def test_tap_speaks_with_the_routed_profiles_tts(self, monkeypatch, tmp_path):
+        """Launch profile = ``edge``, the chat routes to ``piper``: the tap must read piper.
+
+        Regression for the unbound callback read: ``_handle_callback_query`` never binds a scope,
+        so without ``_tts_scope`` both the availability check and synthesis see the launch
+        profile's provider/voice/credentials instead of the chat's routed profile.
+        """
+        from hermes_constants import reset_hermes_home_override, set_hermes_home_override
+        from tools.tts_tool import _load_tts_config
+
+        launch_home = _tts_home(tmp_path, "default", "edge", "en-US-AriaNeural")
+        satellite_home = _tts_home(tmp_path, "satellite", "piper", "satellite-voice")
+        adapter = _make_adapter()
+        runner = _RoutingRunner({"12345": satellite_home})
+        adapter.gateway_runner = runner
+        adapter.send_voice = AsyncMock(return_value=SendResult(success=True, message_id="90"))
+        seen: dict = {}
+
+        def fake_check():
+            seen["check_provider"] = (_load_tts_config() or {}).get("provider")
+            return True
+
+        def fake_tts(text, output_path=None, **kwargs):
+            config = _load_tts_config() or {}
+            provider = config.get("provider")
+            seen["provider"] = provider
+            seen["voice"] = (config.get(provider) or {}).get("voice")
+            assert output_path, "the adapter always passes an output path"
+            Path(output_path).parent.mkdir(parents=True, exist_ok=True)
+            Path(output_path).write_bytes(b"OggS\x00")
+            return json.dumps({"success": True, "file_path": output_path, "file_paths": [output_path]})
+
+        monkeypatch.setattr("tools.tts_tool.check_tts_requirements", fake_check)
+        monkeypatch.setattr("tools.tts_tool.text_to_speech_tool", fake_tts)
+
+        query = MagicMock()
+        query.data = "listen"
+        query.message = SimpleNamespace(
+            chat_id=12345, message_id=77, text="Read me aloud", caption=None, message_thread_id=None,
+            chat=SimpleNamespace(id=12345, type="private", is_forum=False),
+            from_user=SimpleNamespace(id="424242", username="hermes_bot", is_bot=True))
+        query.from_user = SimpleNamespace(id="12345", first_name="Chris")
+        query.answer = AsyncMock()
+        update = MagicMock()
+        update.callback_query = query
+
+        token = set_hermes_home_override(str(launch_home))  # the process-launch profile
+        try:
+            assert (_load_tts_config() or {}).get("provider") == "edge"  # the unbound (buggy) read
+            with patch.dict(os.environ, {"TELEGRAM_ALLOWED_USERS": "*"}, clear=False):
+                await adapter._handle_callback_query(update, MagicMock())
+        finally:
+            reset_hermes_home_override(token)
+
+        assert runner.scoped_chats == ["12345"]  # the tapped chat's scope was entered
+        assert seen["check_provider"] == "piper"  # requirements check: routed profile
+        assert seen["provider"] == "piper"  # synthesis (worker thread): routed profile
+        assert seen["voice"] == "satellite-voice"
+        adapter.send_voice.assert_awaited()

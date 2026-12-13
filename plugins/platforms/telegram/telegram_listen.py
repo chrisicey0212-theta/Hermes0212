@@ -15,6 +15,7 @@ detaches the button AND disables this handler.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
 import logging
 import os
@@ -71,6 +72,49 @@ def _voice_metadata(message: Any) -> dict[str, Any]:
     if thread_id is not None:
         metadata["thread_id"] = str(thread_id)
     return metadata
+
+
+def _source_for_tap(adapter: Any, query: Any) -> Any:
+    """The tapped chat's ``SessionSource``: tapper identity + the reply's chat/topic.
+
+    The chat/topic normalization comes from the adapter's own message→source builder (it owns
+    the forum vs DM-topic rules); only the identity moves to ``query.from_user`` — the reply's
+    ``from_user`` is the bot.
+    """
+    message = getattr(query, "message", None)
+    if message is None:
+        return None
+    try:
+        located = adapter._source_from_message_for_auth(message)
+        tapper = getattr(query, "from_user", None)
+        tapper_id = str(getattr(tapper, "id", "") or "").strip()
+        tapper_name = str(getattr(tapper, "username", "") or getattr(tapper, "full_name", "") or "").strip()
+        return adapter.build_source(
+            chat_id=located.chat_id, chat_type=located.chat_type,
+            user_id=tapper_id or located.user_id, user_name=tapper_name or located.user_name,
+            thread_id=located.thread_id, message_id=str(getattr(message, "message_id", "") or "") or None)
+    except Exception:
+        logger.debug("[Listen] could not build a SessionSource for the tapped reply", exc_info=True)
+        return None
+
+
+def _tts_scope(adapter: Any, source: Any) -> Any:
+    """The tapped chat's routed runtime scope — config AND credentials — for synthesis.
+
+    Callback handlers are registered directly with ``CallbackQueryHandler`` and never bind a
+    profile scope, so an unbound read would use the LAUNCH profile's ``tts`` provider/voice and
+    API keys while a shared bot routes the chat to a satellite. This is the TTS twin of
+    ``gateway/platforms/helpers.py::_gate_stt_scope`` (same canonicalize-then-enter shape);
+    ``_media_delivery_scope`` is NOT enough here because it binds an EMPTY secret scope (it only
+    validates paths, which read no credentials). ``asyncio.to_thread`` copies contextvars, so
+    the home/secret scope follows synthesis into the worker thread. No-op outside a runner.
+    """
+    runner = getattr(adapter, "gateway_runner", None)
+    enter = getattr(runner, "_async_profile_scope_for_source", None)
+    if source is None or not callable(enter):
+        return contextlib.nullcontext()
+    adapter._canonicalize(source)
+    return enter(source)
 
 
 def _synthesize(text: str, output_path: str) -> tuple[list[str], Optional[str]]:
@@ -134,10 +178,6 @@ async def handle_listen_tap(adapter: Any, query: Any, cb: dict[str, Any]) -> Non
     if not _message_text(message).strip():
         await answer_callback(query, _toast("platform.telegram.listen.failed"))
         return
-    from tools.tts_tool import check_tts_requirements
-    if not check_tts_requirements():
-        await answer_callback(query, _toast("platform.telegram.listen.unavailable"), show_alert=True)
-        return
     # One synthesis per reply at a time: a second tap while it runs must not queue another upload.
     inflight: set = adapter.__dict__.setdefault("_listen_inflight", set())
     key = (str(message.chat_id), str(getattr(message, "message_id", "")))
@@ -146,8 +186,16 @@ async def handle_listen_tap(adapter: Any, query: Any, cb: dict[str, Any]) -> Non
         return
     inflight.add(key)
     try:
-        await answer_callback(query, _toast("platform.telegram.listen.speaking"))
-        error = await _speak(adapter, message)
+        # BOTH the provider requirements check and synthesis read the ROUTED profile's config and
+        # credentials: a shared bot may serve this chat from a satellite profile, and the callback
+        # handler itself never binds that scope (see _tts_scope).
+        async with _tts_scope(adapter, _source_for_tap(adapter, query)):
+            from tools.tts_tool import check_tts_requirements
+            if not check_tts_requirements():
+                await answer_callback(query, _toast("platform.telegram.listen.unavailable"), show_alert=True)
+                return
+            await answer_callback(query, _toast("platform.telegram.listen.speaking"))
+            error = await _speak(adapter, message)
     finally:
         inflight.discard(key)
     if error is None:
