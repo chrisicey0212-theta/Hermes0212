@@ -17,6 +17,12 @@ act/
 .env
 .op.env
 .env.local
+# Vercel CLI link state (project/org ids) and CI bootstrap artifacts — never
+# committed. `.env.local` above also covers the OIDC token `vercel link` writes.
+.vercel/
+.ci/
+# Turborepo local cache/logs
+.turbo/
 .env.development.local
 .env.test.local
 .env.production.local
