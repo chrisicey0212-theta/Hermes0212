@@ -14,8 +14,8 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT"
 
-# CI default scope: tests/contracts (repo-wide invariants: package layout,
-# plugin manifests, provider contracts) + tests/approval (the approval gate).
+# CI default scope: tests/contracts (persistence session/conversation/authority
+# contracts) + tests/approval (the approval gate).
 # 271 files / ~8.7k cases, ~95 s each at -j 8 on a dev box, and none of it
 # needs network, Docker, or secrets. Expansion is a one-liner: set
 # HERMES_CI_TEST_PATHS="tests/contracts tests/approval tests/agent tests/tools"

@@ -16,10 +16,13 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT"
 
-# ── JS side (optional) ──────────────────────────────────────────────────────
-# The Python gate does not need node_modules; this only puts Turborepo (used by
-# Vercel CI/`turbo run`) in the repo for local parity. Skipped when CI_SKIP_JS=1
-# (set by the task script when it has to provision Python itself).
+# ── JS side (optional, local parity only) ───────────────────────────────────
+# The Python gate never uses node_modules. This block only exists so a
+# developer running this script by hand gets the turborepo the repo pins. On
+# the real Vercel bootstrap image it normally does nothing: node/pnpm are
+# absent there and Vercel launches `turbo run` itself, so Vercel never uses a
+# turbo installed here. Skipped when CI_SKIP_JS=1 (set by the task script when
+# it has to provision Python itself).
 if [ "${CI_SKIP_JS:-0}" != "1" ] && command -v node >/dev/null 2>&1; then
   if ! command -v pnpm >/dev/null 2>&1 && command -v corepack >/dev/null 2>&1; then
     # pnpm is pinned by pm/lock.json; the root preinstall hook refuses npm.
@@ -37,9 +40,13 @@ if [ "${CI_SKIP_JS:-0}" != "1" ] && command -v node >/dev/null 2>&1; then
 fi
 
 # ── Python side (required) ──────────────────────────────────────────────────
-# uv provisions a managed CPython 3.14 (pyproject requires >=3.14) and syncs
+# uv provisions a managed CPython 3.14.10 (pyproject requires >=3.14) and syncs
 # the exact locked dependency set. Both the interpreter and the uv cache live
 # inside the repo so they survive into the task image.
+# The patch is pinned: `uv python install 3.14` floats to whatever patch is
+# newest, which would change the interpreter under a green run without a
+# commit. Bump PYTHON_VERSION deliberately when bumping it.
+PYTHON_VERSION="3.14.10"
 export UV_PYTHON_INSTALL_DIR="${UV_PYTHON_INSTALL_DIR:-$ROOT/.ci/python}"
 export UV_CACHE_DIR="${UV_CACHE_DIR:-$ROOT/.ci/uv-cache}"
 
@@ -54,7 +61,7 @@ else
   UV="$ROOT/.ci/bin/uv"
 fi
 
-"$UV" python install 3.14
+"$UV" python install "$PYTHON_VERSION"
 # --frozen: the lockfile is authoritative in CI, never re-resolved.
 # dev group: pytest, pytest-asyncio, hypothesis, ... (default-groups = [] in
 # [tool.uv], so the groups must be named explicitly).
@@ -62,7 +69,7 @@ fi
 # The venv keeps absolute paths; if the task image mounts the copy elsewhere,
 # scripts/ci/vercel-test.sh detects the broken interpreter (import pytest) and
 # re-runs this script inside the task, so a path change costs time, not a run.
-"$UV" sync --frozen --python 3.14 --group dev --group test
+"$UV" sync --frozen --python "$PYTHON_VERSION" --group dev --group test
 
 "$ROOT/.venv/bin/python" - <<'PY'
 import sys
