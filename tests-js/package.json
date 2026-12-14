@@ -6,6 +6,7 @@
   },
   "type": "module",
   "scripts": {
+    "ci:test": "bash ../scripts/ci/vercel-test.sh",
     "typecheck": "node ../scripts/build/run-tsrs.mjs --noEmit -p tsconfig.json",
     "test": "vitest run",
     "check": "pnpm run typecheck && pnpm run test && pnpm run lint",

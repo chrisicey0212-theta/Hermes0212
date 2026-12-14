@@ -1,6 +1,7 @@
 {
   "name": "hermes-agent",
   "version": "1.0.0",
+  "packageManager": "pnpm@12.15.0",
   "description": "An AI agent with advanced tool-calling capabilities, featuring a flexible toolsets system for organizing and managing tools.",
   "private": true,
   "scripts": {
@@ -18,6 +19,8 @@
     "audit:fix:tui": "pnpm audit --fix --filter hermes-tui",
     "check": "pnpm -r check",
     "fix": "pnpm -r fix",
+    "test": "bash scripts/ci/vercel-test.sh",
+    "ci:test": "bash scripts/ci/vercel-test.sh",
     "prepare": "node -e \"const {existsSync}=require('fs');const {spawnSync}=require('child_process');const ci=process.env.CI;if(ci&&ci!=='0'&&ci!=='false')process.exit(0);if(existsSync('.git'))spawnSync('lefthook',['install'],{stdio:'inherit',shell:true})\""
   },
   "repository": {
@@ -37,6 +40,7 @@
     "oxlint": "1.94.0",
     "oxlint-tsgolint": "7.0.2007",
     "tsrs": "7.1.0-beta.tsrs2",
+    "turbo": "2.11.7",
     "typescript": "6.0.3"
   },
   "engines": {

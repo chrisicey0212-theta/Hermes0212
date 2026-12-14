@@ -1,0 +1,30 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "agentGuidance": false,
+  "tasks": {
+    "ci:test": {
+      "tags": ["ci", "ci:os:ubuntu", "ci:cpus:4"],
+      "cache": true,
+      "inputs": [
+        "$TURBO_ROOT$/*.py",
+        "$TURBO_ROOT$/agent/**",
+        "$TURBO_ROOT$/gateway/**",
+        "$TURBO_ROOT$/hermes_cli/**",
+        "$TURBO_ROOT$/providers/**",
+        "$TURBO_ROOT$/tools/**",
+        "$TURBO_ROOT$/tests/**",
+        "$TURBO_ROOT$/scripts/**",
+        "$TURBO_ROOT$/.github/**",
+        "$TURBO_ROOT$/pyproject.toml",
+        "$TURBO_ROOT$/requirements.txt",
+        "$TURBO_ROOT$/uv.lock",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/pnpm-lock.yaml",
+        "$TURBO_ROOT$/turbo.json",
+        "$TURBO_ROOT$/vercel.json"
+      ],
+      "outputs": [],
+      "env": ["CI", "HERMES_TEST_WORKERS", "HERMES_CI_TEST_PATHS"]
+    }
+  }
+}
