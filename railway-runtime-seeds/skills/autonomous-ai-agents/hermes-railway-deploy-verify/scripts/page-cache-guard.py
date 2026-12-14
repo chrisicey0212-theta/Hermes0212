@@ -91,7 +91,10 @@ def evict(roots, min_bytes, skip_recent, dry_run=False, verbose=False):
         except OSError:
             continue
         try:
-            os.posix_fadvise(fd, 0, 0, os.POSIX_FADV_DONTNEED)
+            try:
+                os.posix_fadvise(fd, 0, 0, os.POSIX_FADV_DONTNEED)
+            except OSError:
+                continue
             done += size
             if verbose:
                 print(f"  evicted {size/1048576:8.1f} MB  {path}", flush=True)
