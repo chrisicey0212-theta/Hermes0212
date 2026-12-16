@@ -162,11 +162,17 @@ done
 # nothing is deleted or moved, posix_fadvise(POSIX_FADV_DONTNEED) only releases
 # the kernel's copy. Two guards keep the working set hot — files mapped by a
 # live process are skipped, and files modified in the last 15 minutes are left
-# alone. Measured on the live volume: 2.39 GB reclaimed in 9 s. Set
-# PAGE_CACHE_GUARD=0 to disable without rebuilding the image.
+# alone. Measured on the live volume: 2.39 GB reclaimed in 9 s.
+# The guard adapts to the host (--mode auto): on a metered host (Railway runtime
+# markers in env) it evicts every pass; on a flat-rate host (the OVH VPS
+# container) RAM is not billed and page cache is free working memory, so it only
+# evicts when the cgroup is at/over PAGE_CACHE_GUARD_PRESSURE_PCT of its limit.
+# Set PAGE_CACHE_GUARD=0 to disable without rebuilding the image.
 if [ "${PAGE_CACHE_GUARD:-1}" = "1" ] && [ -f /app/template_helpers/page_cache_guard.py ]; then
   nohup /opt/hermes/wrapper-venv/bin/python -E -s /app/template_helpers/page_cache_guard.py \
     --loop --interval 3600 --min-mb 1 --skip-recent-minutes 15 \
+    --mode "${PAGE_CACHE_GUARD_MODE:-auto}" \
+    --pressure-pct "${PAGE_CACHE_GUARD_PRESSURE_PCT:-80}" \
     >>/data/.hermes/logs/page-cache-guard.log 2>&1 &
 fi
 
