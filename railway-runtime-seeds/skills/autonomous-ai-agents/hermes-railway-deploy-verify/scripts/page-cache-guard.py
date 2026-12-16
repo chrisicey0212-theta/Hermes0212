@@ -15,8 +15,9 @@ Two modes (--mode, default auto):
                memory.max. Below that, page cache is free working memory — leave it warm
                instead of throwing away a useful cache for no saving.
 auto resolves to metered when Railway's runtime-injected markers are in the environment
-(RAILWAY_SERVICE_ID / REPLICA_ID / ENVIRONMENT_ID / PROJECT_ID — never part of an env
-file, so a VPS run that copied RAILWAY_GIT_* does not match) and to pressure otherwise.
+(RAILWAY_SERVICE_ID / REPLICA_ID / ENVIRONMENT_ID / PROJECT_ID / DEPLOYMENT_ID — never
+part of an env file, so a VPS run that copied RAILWAY_GIT_* does not match) and to
+pressure otherwise.
 
 Usage:
   page_cache_guard.py --once
@@ -194,6 +195,19 @@ def once(args):
     return stats
 
 
+def next_sleep(args, stats):
+    """Pressure mode polls quickly only while it is skipping.
+
+    A short poll is cheap when the cgroup sits below the threshold (one file read).
+    After a pass that actually ran (evicted), or when pressure could not be measured
+    and the guard fell back to evicting, wait the full interval: a 15 s scan over the
+    whole volume must not repeat every --pressure-poll seconds.
+    """
+    if stats.get("skipped") == "below-pressure":
+        return min(args.interval, args.pressure_poll)
+    return args.interval
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--once", action="store_true", help="one pass, print JSON stats")
@@ -217,10 +231,7 @@ def main():
         while True:
             s = once(a)
             print(time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), s, flush=True)
-            sleep_for = a.interval
-            if resolve_mode(a.mode) == "pressure":
-                sleep_for = min(sleep_for, a.pressure_poll)
-            time.sleep(sleep_for)
+            time.sleep(next_sleep(a, s))
     else:
         s = once(a)
         print(s, flush=True)
