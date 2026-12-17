@@ -2,7 +2,7 @@
 
 This repository is Chris's controlled Hermes deployment source. It combines:
 
-- the exact upstream [Hermes Agent](https://github.com/NousResearch/hermes-agent) source tree<!-- upstream-pin:begin --> (`main` at `0d1146454c1f98757ec420f14ab480c29dc8367e`, version `1.0.3+main.0d114645`)<!-- upstream-pin:end -->, so MCP, API, model, gateway, dashboard, and plugin code can be amended here;
+- the exact upstream [Hermes Agent](https://github.com/NousResearch/hermes-agent) source tree<!-- upstream-pin:begin --> (`main` at `bfc3c81caa2837c53baa6930c3c9a458b1c0acc0`, version `1.0.6+main.bfc3c81c`)<!-- upstream-pin:end -->, so MCP, API, model, gateway, dashboard, and plugin code can be amended here;
 - the exact deployed Railway wrapper/template from `praveen-ks-2001/hermes-agent-template` (`99183d46ea9e18aff492037d81f1f541f65a78d6`), amended to build the checked-out source instead of cloning upstream during the image build; and
 - repo-controlled first-boot runtime seeds in `railway-runtime-seeds/`, exported from the live Railway Hermes deployment with secrets, credentials, databases, chat history, OAuth tokens, and local runtime caches excluded.
 
@@ -149,7 +149,7 @@ Open `http://localhost:8080` and log in with `admin` / `changeme`.
 
 ## Updating Hermes
 
-This repository vendors a specific Hermes Agent commit<!-- upstream-pin:begin --> (`main` at `0d1146454c1f98757ec420f14ab480c29dc8367e`, version `1.0.3+main.0d114645`)<!-- upstream-pin:end --> and the Docker build uses that checked-out tree directly. The pin is a branch and exact commit, not a release tag. To upgrade:
+This repository vendors a specific Hermes Agent commit<!-- upstream-pin:begin --> (`main` at `bfc3c81caa2837c53baa6930c3c9a458b1c0acc0`, version `1.0.6+main.bfc3c81c`)<!-- upstream-pin:end --> and the Docker build uses that checked-out tree directly. The pin is a branch and exact commit, not a release tag. To upgrade:
 
 1. Import the new upstream Hermes release into this repository.
 2. Apply or re-check the Railway wrapper compatibility changes described in `CHANGELOG.railway.md`.
