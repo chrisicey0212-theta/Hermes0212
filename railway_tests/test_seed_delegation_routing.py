@@ -20,11 +20,11 @@ OPERATOR_PROVIDER = "custom:https---token-plan-maas-qwencloudapi-com-compatible-
 
 # name -> (model, reasoning_effort or None)
 EXPECTED_SEATS = {
-    "editor": ("deepseek-v4.1-flash-1017", "high"),
+    "editor": ("deepseek-v4.1-flash-1017", "xhigh"),
     "planner": ("qwen4-max", None),
     "deep": ("glm-5.4", "high"),
     "frontier": ("qwen4-max", None),
-    "flash": ("deepseek-v4.1-flash-1017", None),
+    "flash": ("deepseek-v4.1-flash-1214", "high"),
 }
 
 

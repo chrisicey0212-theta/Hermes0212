@@ -7,7 +7,7 @@
 # Schema version of this file. The installers copy it to seed config.yaml, and
 # `hermes update` uses it to know which one-time migrations the file already
 # has. Hermes manages it: do not copy it into another config.
-_config_version: 54
+_config_version: 59
 
 # =============================================================================
 # Database Configuration
@@ -71,18 +71,35 @@ plugins:
   # seconds. Subdirectory installs download only that folder.
   # Raise this for large repositories or slow connections. Maximum: 3600.
   clone_timeout_seconds: 300
+  auto_apply: false
 
 # =============================================================================
 # Model Configuration
 # =============================================================================
   enabled:
     - advanced-delegation
+    - duty-board
+    - google
+    - hermes-mobile-app-connector
     - keenable-plugin
+    - plan-mode
+    - qqbot
+    - telegram_dashboard_probe
+    - tool-result-slim
+    - weixin
   disabled: []
+  telegram_dashboard_probe:
+    chat_id: 9278845400
+  entries:
+    telegram_dashboard_probe:
+      settings:
+        chat_id: 9278845400
+    tool-result-slim:
+      allow_tool_override: false
 model:
   # Default model to use (can be overridden with --model flag)
   # Both "default" and "model" work as the key name here.
-  default: "qwen4-max"
+  default: "deepseek-v4.1-flash-1214"
 
   # Inference provider selection:
   #   "auto"         - Auto-detect from credentials (default)
@@ -475,7 +492,7 @@ compression:
   # attempts reached" (default: 3, same as the previous hardcoded value).
   # Raise (e.g. 6) for tool-schema-heavy sessions where 3 rounds cannot bring
   # the request estimate under the threshold. Validated >= 1, hard cap 10.
-  max_attempts: 3
+  max_attempts: 6
 
   # Codex app-server (codex CLI runtime) thread-compaction mode. The codex
   # agent owns the real thread context on this runtime, so Hermes' summarizer
@@ -522,7 +539,7 @@ compression:
   # above. It is skipped when the context is already small (at or below the
   # post-compression target = threshold × target_ratio), so it never wastes a
   # summarization on a short idle thread. Example: 1800 = compact after 30 min idle.
-  idle_compact_after_seconds: 0
+  idle_compact_after_seconds: 900
 
   # Gateway session-hygiene turn-hold budget (default: 10). Max seconds an
   # arriving user turn is held while a still-streaming hygiene summary
@@ -535,7 +552,7 @@ compression:
   # the first content token — raise to 300 (or >= your summarizer's real
   # time-to-first-content) only if you want THIS turn to wait for the
   # compression instead of adopting it one turn late.
-  hygiene_max_turn_hold_seconds: 10
+  hygiene_max_turn_hold_seconds: 25
 
   # Proactive tool-result prune (default: 0 = disabled). Opt-in token trigger
   # for a deterministic, no-LLM prune of OLD tool-result payloads, run
@@ -551,7 +568,7 @@ compression:
   # the provider's prompt-cache prefix — the min_reclaim gate below keeps
   # those cache breaks episodic (like a compression boundary) instead of
   # per-turn.
-  proactive_prune_tokens: 0
+  proactive_prune_tokens: 90000
 
   # The prune's summarize pass only touches tool results larger than this many
   # characters (clamped to >= 200 so a generated summary can't be
@@ -761,12 +778,7 @@ memory:
   # Periodic memory nudge: remind the agent to consider saving memories
   # every N user turns. Set to 0 to disable. Only active when memory is enabled.
   nudge_interval: 10        # Nudge every 10 user turns (0 = disabled)
-
-  # Memory provider. Honcho is external, workspace-scoped storage, so it is
-  # unaffected by model or session changes; this line is what makes a FRESH
-  # volume come up with it (start.sh reinstalls the catalog plugin when the
-  # directory is absent and HONCHO_API_KEY is set).
-  provider: honcho
+  provider: hindsight
 
 # =============================================================================
 # Session Continuity (Messaging Platforms)
@@ -929,11 +941,11 @@ streaming:
 # also create new skills after completing complex tasks.
 #
 skills:
-  index_desc_limit: 200                       # Skill-index description width (default 60); keeps late trigger words visible
   # Nudge the agent to create skills after complex tasks.
   # Every N tool-calling iterations, remind the model to consider saving a skill.
   # Set to 0 to disable.
   creation_nudge_interval: 15
+  index_desc_limit: 200
 
   # External skill directories — share skills across tools/agents without
   # copying them into ~/.hermes/skills/.  Each path is expanded (~ and ${VAR})
@@ -1091,7 +1103,7 @@ agent:
   #   reasoning_effort:
   #     enabled: true
   #     effort: thinking
-  reasoning_effort: "medium"
+  reasoning_effort: "max"
 
   # Per-model reasoning effort overrides (optional dict)
   # Key: any sensible model spelling works (exact, dots↔dashes interchangeable,
@@ -1140,21 +1152,6 @@ agent:
 # =============================================================================
 # Gateway Lifecycle
 # =============================================================================
-# The gateway CAN serve the browser UI itself: the Webapp (browser-hosted Hermes
-# Desktop), upstream's replacement for the deprecated standalone dashboard.
-# DISABLED by default: behind this deployment's authenticating proxy the Webapp
-# never receives the gateway's own session cookie (hermes_session_at[_<digest>]),
-# only the wrapper's hermes_auth. /api/webapp/socket-ticket then returns no_cookie,
-# no one-use ticket is minted, and the UI dies with "WebSocket error before open".
-# Tried and rolled back in PR #21. Re-enable only once the proxy bridges the two
-# auth domains — see hermes-railway-deploy-verify/references/railway-webapp-surface.md.
-# The build + wrapper wiring below stays so that flip is a one-line change.
-webapp:
-  enabled: false
-  host: 127.0.0.1
-  port: 9119
-  public_url: https://hermes-agent-production-894b1116.up.railway.app
-
 gateway:
   unmanaged_idle_exit_seconds: 600
   signal_interrupt_grace_timeout: 1
@@ -1266,13 +1263,13 @@ gateway:
 #   google_chat:      hermes-google_chat      (same as telegram)
 #
 platform_toolsets:
-  cli: [hermes-cli]
-  telegram: [hermes-telegram]
-  discord: [hermes-discord]
-  whatsapp: [hermes-whatsapp]
-  slack: [hermes-slack]
-  signal: [hermes-signal]
-  qqbot: [hermes-qqbot]
+  cli: [hermes-cli, plan-mode]
+  telegram: [hermes-telegram, plan-mode]
+  discord: [hermes-discord, plan-mode]
+  whatsapp: [hermes-whatsapp, plan-mode]
+  slack: [hermes-slack, plan-mode]
+  signal: [hermes-signal, plan-mode]
+  qqbot: [hermes-qqbot, plan-mode]
   # Plugin platforms (teams, google_chat, ...) need no row: they default to hermes-<platform> once loaded.
 
 # =============================================================================
@@ -1714,8 +1711,6 @@ delegation:
   #     profiles:                             # profile's subagents use ITS credentials, pool, SOUL.md and terminal policy.
   #       - name: coder
   #         description: "Writes and refactors code; runs tests."
-  max_iterations: 100                         # Max tool-calling turns per child (v1.0.0 upstream default is uncapped; explicit cost guard)
-  auto_resume: true                           # Continue crashed/stopped subagents without a person (v1.0.0 opt-in, default off)
   # max_concurrent_children: 10               # Max parallel child agents per batch (default: 10, floor: 1, no ceiling).
                                               # WARNING: values above 10 multiply API cost linearly.
   # max_spawn_depth: 1                        # Delegation tree depth cap (range: 1-3, default: 1 = flat).
@@ -1747,10 +1742,10 @@ delegation:
     model_map:
       options:
         - name: editor
-          description: Writes and edits code, runs tests. Coding sub-agent on DeepSeek V4.1 Flash 1017 (QwenCloud Token Plan).
+          description: Writes and edits code, runs tests. Coding sub-agent on DeepSeek V4.1 Flash 1017 at xhigh; runs on the volume venvs (/data/.venvs/code, /data/.venvs/hermes).
           provider: custom:https---token-plan-maas-qwencloudapi-com-compatible-mode-v1
           model: deepseek-v4.1-flash-1017
-          reasoning_effort: high
+          reasoning_effort: xhigh
         - name: planner
           description: Plans implementation, architecture and design decisions.
           provider: custom:https---token-plan-maas-qwencloudapi-com-compatible-mode-v1
@@ -1765,9 +1760,10 @@ delegation:
           provider: custom:https---token-plan-maas-qwencloudapi-com-compatible-mode-v1
           model: qwen4-max
         - name: flash
-          description: 'Fast parallel worker: split-data / split-screenshot reads for instant trading decisions (1-2 min window).'
+          description: 'Same model as main at high reasoning: fan-out worker, split-data reads, parallel lookups, batch file/screenshot passes.'
           provider: custom:https---token-plan-maas-qwencloudapi-com-compatible-mode-v1
-          model: deepseek-v4.1-flash-1017
+          model: deepseek-v4.1-flash-1214
+          reasoning_effort: high
       default: flash
       editor:
         reasoning_effort: high
@@ -1777,6 +1773,26 @@ delegation:
         reasoning_effort: high
       deep:
         reasoning_effort: high
+      options[4]:
+        model: qwen3.8-flash
+  model_map:
+    editor:
+      provider: custom:https---token-plan-maas-qwencloudapi-com-compatible-mode-v1
+      model: qwen4-max
+    planner:
+      provider: custom:https---token-plan-maas-qwencloudapi-com-compatible-mode-v1
+      model: qwen4-max
+    deep:
+      provider: custom:https---token-plan-maas-qwencloudapi-com-compatible-mode-v1
+      model: deepseek-v4-pro
+    frontier:
+      provider: custom:https---token-plan-maas-qwencloudapi-com-compatible-mode-v1
+      model: qwen4-max
+    flash:
+      provider: custom:https---token-plan-maas-qwencloudapi-com-compatible-mode-v1
+      model: deepseek-v4.1-flash
+  max_iterations: 100
+  auto_resume: true
 display:
   # Use compact banner mode (hides the ASCII-art banner, shows a single line).
   #   true:  Compact single-line banner
@@ -2071,10 +2087,13 @@ display:
 #     shared-metrics directory resets it.
 # See docs/observability/relay-shared-metrics.md (Appendix A) for the full
 # consent, identity, retention, and deletion decisions.
-  language: zh-hant
+  language: en
   platforms:
     telegram:
       show_reasoning: false
+      tool_progress: false
+      cleanup_progress: true
+  tool_progress_command: true
 telemetry:
   shared_metrics:
     enabled: false
@@ -2302,46 +2321,6 @@ mcp_servers:
         - add_issue_comment
         - get_file_contents
         - list_commits
-  cloudflare:
-    url: https://mcp.cloudflare.com/mcp?codemode=false
-    auth: oauth
-    enabled: true
-    tools:
-      exclude:
-        - docs
-        - '*_radar_*'
-        - '*_accounts_magic_*'
-        - '*_accounts_mnm_*'
-        - '*_accounts_cni_*'
-        - '*_accounts_teamnet_*'
-        - '*_accounts_cloudforceone_*'
-        - '*_accounts_dlp_*'
-        - '*_accounts_devices*'
-        - '*_accounts_dex_*'
-        - '*_accounts_datasecurity_*'
-        - '*_accounts_emailsecurity_*'
-        - '*_accounts_scim_*'
-        - '*_accounts_gateway*'
-        - '*_accounts_zerotrust_*'
-        - '*_accounts_one_*'
-        - '*_accounts_brandprotection_*'
-        - '*_accounts_intel_*'
-        - '*_accounts_urlscanner_*'
-        - '*_accounts_vuln_scanner_*'
-        - '*_zones_securitycenter_*'
-        - '*_accounts_securitycenter_*'
-        - '*_zones_api_gateway_*'
-        - '*_zones_schema_validation*'
-        - '*_zones_token_validation*'
-        - '*_zones_waiting_rooms*'
-        - '*_accounts_addressing_*'
-        - '*_accounts_shares*'
-        - '*_accounts_slurper_*'
-        - '*_zones_web3_*'
-        - '*_accounts_flagship_*'
-        - '*_zones_secondary_dns_*'
-        - '*_accounts_secondary_dns_*'
-        - '*_user_load_balancers*'
   deepwiki:
     url: https://mcp.deepwiki.com/mcp
     enabled: true
@@ -2372,6 +2351,8 @@ mcp_servers:
         - firecrawl_agent
         - firecrawl_agent_status
         - firecrawl_credit_usage
+        - alexandria_library_search
+        - alexandria_library_read
     enabled: true
   keenable:
     url: https://api.keenable.ai/mcp
@@ -2383,75 +2364,135 @@ mcp_servers:
       resources: false
       prompts: false
     enabled: true
+  getbible:
+    url: https://mcp.getbible.net/
+  tavily:
+    url: https://mcp.tavily.com/mcp/
+    headers:
+      Authorization: Bearer ${TAVILY_API_KEY}
+  cbt-thought-record:
+    url: https://www.deeptechengine.com/mcp_thought_record
+  genmeditation:
+    url: https://genmeditation.com/mcp
+  zovo-big-five:
+    url: https://personality-test.zovo.one/mcp
+  wikipedia:
+    url: https://wikipedia.caseyjhand.com/mcp
+  gutenberg:
+    url: https://gutenberg.caseyjhand.com/mcp
+  openlibrary:
+    url: https://openlibrary.caseyjhand.com/mcp
+  wikidata:
+    url: https://wd-mcp.wmcloud.org/mcp/
+  careops-maeumi:
+    url: https://careops.kr/mcp
+  wellbeing-check:
+    url: https://mental-tests-mcp-app.keenethics-labs.com/mcp
+  thc-open-mindfulness:
+    url: https://mcp.theholisticcare.com/mcp
+  vayu-breathing:
+    url: https://vayu-prana.com/api/mcp/claude
+  mirrornotes:
+    command: npx
+    args:
+      - -y
+      - '@mirrornotes/mcp'
+  consensus:
+    url: https://mcp.consensus.app/mcp
+    headers:
+      Authorization: Bearer ${CONSENSUS_API_KEY}
+    enabled: true
+  scriptura:
+    url: https://scriptura.si/mcp
+  semantic-scholar:
+    command: uvx
+    args:
+      - --from
+      - s2-mcp-server>=1.5.0
+      - s2-mcp-server
+  philosophy:
+    command: node
+    args:
+      - /data/.hermes/mcp-servers/philosophy-mcp/dist/index.js
+  chroma:
+    command: /usr/bin/python3
+    args:
+      - /data/.hermes/mcp-servers/chroma-wrapper.py
+    enabled: true
+  vercel:
+    url: https://mcp.vercel.com
+    auth: oauth
+    enabled: true
 auxiliary:
   review:
-    provider: deepseek
-    model: 'deepseek-flash'
+    provider: custom:https---token-plan-maas-qwencloudapi-com-compatible-mode-v1
+    model: 'deepseek-v4.1-flash-1017'
   vision:
-    provider: deepseek
-    model: 'deepseek-flash'
+    provider: custom:https---token-plan-maas-qwencloudapi-com-compatible-mode-v1
+    model: 'deepseek-v4.1-flash-1017'
   compression:
-    provider: deepseek
-    model: 'deepseek-flash'
+    provider: custom:https---token-plan-maas-qwencloudapi-com-compatible-mode-v1
+    model: 'deepseek-v4.1-flash-1017'
   approval:
-    provider: deepseek
-    model: 'deepseek-flash'
+    provider: custom:https---token-plan-maas-qwencloudapi-com-compatible-mode-v1
+    model: 'deepseek-v4.1-flash-1017'
   mcp:
-    provider: deepseek
-    model: 'deepseek-flash'
+    provider: custom:https---token-plan-maas-qwencloudapi-com-compatible-mode-v1
+    model: 'deepseek-v4.1-flash-1017'
   title_generation:
-    provider: deepseek
-    model: 'deepseek-flash'
+    provider: custom:https---token-plan-maas-qwencloudapi-com-compatible-mode-v1
+    model: 'deepseek-v4.1-flash-1017'
   memory_query_rewrite:
-    provider: kilocode
-    model: nvidia/nemotron-3.5-super-vl:free
+    provider: custom:https---token-plan-maas-qwencloudapi-com-compatible-mode-v1
+    model: qwen3.8-flash
     base_url: ''
   tts_audio_tags:
-    provider: kilocode
-    model: nvidia/nemotron-3.5-super-vl:free
+    provider: custom:https---token-plan-maas-qwencloudapi-com-compatible-mode-v1
+    model: qwen3.8-flash
     base_url: ''
   voice_chat:
-    provider: deepseek
-    model: 'deepseek-flash'
+    provider: custom:https---token-plan-maas-qwencloudapi-com-compatible-mode-v1
+    model: 'deepseek-v4.1-flash-1017'
   triage_specifier:
-    provider: deepseek
-    model: 'deepseek-flash'
+    provider: custom:https---token-plan-maas-qwencloudapi-com-compatible-mode-v1
+    model: 'deepseek-v4.1-flash-1017'
   kanban_decomposer:
-    provider: deepseek
-    model: 'deepseek-flash'
+    provider: custom:https---token-plan-maas-qwencloudapi-com-compatible-mode-v1
+    model: 'deepseek-v4.1-flash-1017'
   profile_describer:
-    provider: deepseek
-    model: 'deepseek-flash'
+    provider: custom:https---token-plan-maas-qwencloudapi-com-compatible-mode-v1
+    model: 'deepseek-v4.1-flash-1017'
   goal_judge:
-    provider: kilocode
-    model: nvidia/nemotron-3.5-super-vl:free
+    provider: custom:https---token-plan-maas-qwencloudapi-com-compatible-mode-v1
+    model: qwen3.8-flash
     base_url: ''
   group_router:
-    provider: kilocode
-    model: nvidia/nemotron-3.5-super-vl:free
+    provider: custom:https---token-plan-maas-qwencloudapi-com-compatible-mode-v1
+    model: qwen3.8-flash
     base_url: ''
   curator:
-    provider: deepseek
-    model: 'deepseek-flash'
+    provider: custom:https---token-plan-maas-qwencloudapi-com-compatible-mode-v1
+    model: 'deepseek-v4.1-flash-1017'
   monitor:
-    provider: kilocode
-    model: nvidia/nemotron-3.5-super-vl:free
+    provider: custom:https---token-plan-maas-qwencloudapi-com-compatible-mode-v1
+    model: qwen3.8-flash
     base_url: ''
   background_review:
-    provider: kilocode
-    model: nvidia/nemotron-3.5-super-vl:free
+    provider: custom:https---token-plan-maas-qwencloudapi-com-compatible-mode-v1
+    model: qwen3.8-flash
     base_url: ''
   moa_reference:
-    provider: kilocode
-    model: nvidia/nemotron-3.5-super-vl:free
+    provider: custom:https---token-plan-maas-qwencloudapi-com-compatible-mode-v1
+    model: qwen3.8-flash
     base_url: ''
   moa_aggregator:
-    provider: kilocode
-    model: nvidia/nemotron-3.5-super-vl:free
+    provider: custom:https---token-plan-maas-qwencloudapi-com-compatible-mode-v1
+    model: deepseek-v4.1-flash-1017
     base_url: ''
 onboarding:
   seen:
     busy_input_prompt: true
+    tool_progress_prompt: true
 platforms:
   telegram:
     enabled: true
@@ -2464,30 +2505,25 @@ moa:
   presets:
     default:
       reference_models:
-        - provider: custom
-          model: qwen4-max
-          enabled: true
-        - provider: deepseek
-          model: deepseek-flash
+        - provider: custom:https---token-plan-maas-qwencloudapi-com-compatible-mode-v1
+          model: deepseek-v4.1-flash-1017
           enabled: true
       aggregator:
-        provider: custom
+        provider: custom:https---token-plan-maas-qwencloudapi-com-compatible-mode-v1
         model: qwen4-max
       degraded_reference_policy: loud
       fanout: user_turn
   reference_models:
-    - provider: custom
-      model: qwen4-max
-      enabled: true
-    - provider: deepseek
-      model: deepseek-flash
+    - provider: custom:https---token-plan-maas-qwencloudapi-com-compatible-mode-v1
+      model: deepseek-v4.1-flash-1017
       enabled: true
   aggregator:
-    provider: custom
+    provider: custom:https---token-plan-maas-qwencloudapi-com-compatible-mode-v1
     model: qwen4-max
   degraded_reference_policy: loud
   fanout: user_turn
   enabled: true
+  save_traces: true
 custom_providers:
   - name: https---token-plan-maas-qwencloudapi-com-compatible-mode-v1
     base_url: https://token-plan.maas.qwencloudapi.com/compatible-mode/v1
@@ -2501,6 +2537,29 @@ web:
 timezone: Asia/Hong_Kong
 command_allowlist:
   - execute_code
+  - script execution via -e/-c flag
   - script execution via heredoc
 approvals:
   destructive_slash_confirm: false
+_default_plugins_installed:
+  - google
+  - hermes-mobile-app-connector
+  - qqbot
+  - weixin
+model_overrides:
+  custom:
+    qwen4-max:
+      context_window: 1000000
+
+# The gateway serves the browser UI: the Webapp (browser-hosted Hermes Desktop).
+# Upstream deprecated the standalone `hermes dashboard`; this is its replacement.
+# The gateway binds this port itself, so server.py must NOT also spawn a dashboard
+# child on it (webapp_owns_dashboard_port() reads this same block).
+# Rollback: set enabled: false — the port returns to the dashboard child.
+webapp:
+  enabled: false
+  host: 127.0.0.1
+  port: 9119
+  public_url: https://hermes-agent-production-894b1116.up.railway.app
+voice:
+  voice_chat_mode: chained

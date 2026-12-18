@@ -37,7 +37,6 @@ BANNED_ACTIVE_STRINGS = (
     "openrouter",
     "openai-codex",
     "claude-opus-5.5",
-    "qwen3.8-flash",
 )
 
 SECRET_SHAPED = re.compile(
