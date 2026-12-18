@@ -70,7 +70,10 @@ if [ -d /opt/hermes-runtime-seeds ]; then
   # Every failure path is deliberately non-fatal — a broken boot takes the whole
   # agent offline, which is far worse than a missing memory provider.
   honcho_provider=0
-  if grep -qE '^[[:space:]]*provider:[[:space:]]*["'"'"']?honcho' \
+  if /opt/hermes/wrapper-venv/bin/python -E -s -c 'import sys
+from ruamel.yaml import YAML
+c = YAML(typ="safe").load(open(sys.argv[1])) or {}
+sys.exit(0 if (c.get("memory") or {}).get("provider") == "honcho" else 1)' \
        /data/.hermes/config.yaml 2>/dev/null; then
     honcho_provider=1
   fi
