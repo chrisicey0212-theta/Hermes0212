@@ -7,6 +7,11 @@ architecture, the self-hosted footprint, the MCP surface, and the routing logic 
 personal research agent — and to suggest improvements. Everything below is the live state as
 measured on 2026-12-18; no proposals are mixed into facts.
 
+**Live state files.** Byte-identical copies of the real files this brief describes are in
+[`docs/live-state-2026-12-18/`](live-state-2026-12-18/): `config.yaml` (model routing, MCP server
+table, memory and platform settings), `SOUL.md`, `MEMORY.md`, `USER.md`, and `cron-jobs.json`
+(the six scheduled jobs), with a `SHA256SUMS` file. Read those to verify any claim below.
+
 **What the system is.** A single-user, Telegram-first AI research assistant ("Hermes Agent", an
 open-source agent framework with a private operator fork). Its job is to search, verify and
 organise information with citations; coding and data analysis are instrumental to that job. It
