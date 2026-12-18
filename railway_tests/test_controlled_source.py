@@ -77,10 +77,10 @@ class ControlledSourceTests(unittest.TestCase):
 
         collect(config)
         active_text = "\n".join(active_strings).lower()
-        for banned in ("openrouter", "openai-codex", "claude-opus-5.5", "qwen3.8-flash"):
+        for banned in ("openrouter", "openai-codex", "claude-opus-5.5"):
             self.assertNotIn(banned, active_text)
 
-        self.assertEqual(config["model"]["default"], "qwen4-max")
+        self.assertEqual(config["model"]["default"], "deepseek-v4.1-flash-1214")
         self.assertEqual(
             config["model"]["provider"],
             "custom:https---token-plan-maas-qwencloudapi-com-compatible-mode-v1",
@@ -99,15 +99,17 @@ class ControlledSourceTests(unittest.TestCase):
             routes["flash"]["provider"],
             "custom:https---token-plan-maas-qwencloudapi-com-compatible-mode-v1",
         )
-        self.assertEqual(routes["flash"]["model"], "deepseek-v4.1-flash-1017")
+        self.assertEqual(routes["flash"]["model"], "deepseek-v4.1-flash-1214")
 
-        allowed_auxiliary_routes = {
-            ("deepseek", "deepseek-flash"),
-            ("kilocode", "nvidia/nemotron-3.5-super-vl:free"),
-        }
+        allowed_auxiliary_models = {"deepseek-v4.1-flash-1017", "qwen3.8-flash"}
         self.assertTrue(config["auxiliary"])
         for task, route in config["auxiliary"].items():
-            self.assertIn((route["provider"], route["model"]), allowed_auxiliary_routes, task)
+            self.assertEqual(
+                route["provider"],
+                "custom:https---token-plan-maas-qwencloudapi-com-compatible-mode-v1",
+                task,
+            )
+            self.assertIn(route["model"], allowed_auxiliary_models, task)
 
     def test_github_actions_are_railway_validation_only(self):
         workflows = sorted((ROOT / ".github" / "workflows").glob("*.yml"))

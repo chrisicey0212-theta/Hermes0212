@@ -11,7 +11,7 @@ def test_soul_routes_perplexity_research_without_endpoint_detail() -> None:
     soul = SOUL.read_text(encoding="utf-8")
 
     assert "perplexity-style-research" in soul
-    assert "Parallel is one possible backend, not the definition of deep search" in soul
+    assert "Parallel is one backend, not the definition" in soul
     assert "SOUL and memory are routing indices, not procedure stores" in soul
     assert "/internal/hermes/board-summary" not in soul
 

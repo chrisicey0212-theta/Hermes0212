@@ -63,11 +63,14 @@ ENV HERMES_REF=${HERMES_REF} \
 # package alone leaves write_image() unable to start a browser. The gateway
 # lock dir is image-wide (not only in build_hermes_env) so a `railway ssh`
 # shell's `hermes gateway status` looks where the gateway writes.
+# postgresql-client supplies pg_dump for the daily backup's Hindsight logical
+# dump (/data/.hermes/backup/daily_incremental.py) — without it the dump step
+# silently skips after every redeploy.
 RUN apt-get -o Acquire::Retries=3 update && \
     DEBIAN_FRONTEND=noninteractive apt-get -o Acquire::Retries=3 install -y --no-install-recommends \
         ca-certificates curl git tini python3 python-is-python3 python3-dev \
         gcc g++ make cmake libffi-dev libolm-dev libatomic1 openssh-client \
-        procps xz-utils tmux chromium-headless-shell && \
+        procps xz-utils tmux chromium-headless-shell postgresql-client && \
     ln -sf /usr/bin/chromium-headless-shell /usr/local/bin/chromium && \
     rm -rf /var/lib/apt/lists/*
 

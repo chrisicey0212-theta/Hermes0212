@@ -61,14 +61,20 @@ if [ -d /opt/hermes-runtime-seeds ]; then
     /opt/hermes/wrapper-venv/bin/python -E -s /app/template_helpers/sync_runtime_seed_skills.py \
       /opt/hermes-runtime-seeds/skills /data/.hermes/skills
   fi
-  # Honcho memory provider ships in the plugin CATALOG, not in this image, and
-  # the seed config points memory.provider at it, so a fresh volume needs the
-  # plugin back. Guarded by a SENTINEL written only after a successful install:
-  # a bare directory can be a half-written install and must be repaired, while
-  # a completed one is never touched again.
+  # Honcho memory provider ships in the plugin CATALOG, not in this image. The
+  # seed no longer names it (memory.provider: hindsight), so bootstrap only
+  # runs when the ACTIVE config actually still selects honcho — old volumes,
+  # or a fresh volume restored from an old seed. Guarded by a SENTINEL written
+  # only after a successful install: a bare directory can be a half-written
+  # install and must be repaired, while a completed one is never touched again.
   # Every failure path is deliberately non-fatal — a broken boot takes the whole
   # agent offline, which is far worse than a missing memory provider.
-  if [ -n "${HONCHO_API_KEY:-}" ]; then
+  honcho_provider=0
+  if grep -qE '^[[:space:]]*provider:[[:space:]]*["'"'"']?honcho' \
+       /data/.hermes/config.yaml 2>/dev/null; then
+    honcho_provider=1
+  fi
+  if [ "$honcho_provider" = 1 ] && [ -n "${HONCHO_API_KEY:-}" ]; then
     if [ ! -f /data/.hermes/plugins/.honcho-seeded ]; then
       mkdir -p /data/.hermes/plugins /data/.hermes/logs || true
       # -k: without a kill-after, a child that ignores SIGTERM keeps `timeout`
@@ -80,8 +86,8 @@ if [ -d /opt/hermes-runtime-seeds ]; then
         echo "[start.sh] honcho plugin install failed or timed out (non-fatal; retried next boot)" >&2 || true
       fi
     fi
-  else
-    echo "[start.sh] HONCHO_API_KEY unset: seed names honcho but the plugin cannot authenticate; memory falls back" >&2 || true
+  elif [ "$honcho_provider" = 1 ]; then
+    echo "[start.sh] HONCHO_API_KEY unset: config names honcho but the plugin cannot authenticate; memory falls back" >&2 || true
   fi
   # Plugin 1.3.0 hardcodes a 600-char (~150 token) injection cap, and the knob
   # documented for it (`dialecticMaxChars`) sits in host_config.DEAD_KEYS, so it
@@ -89,7 +95,7 @@ if [ -d /opt/hermes-runtime-seeds ]; then
   # context(tokens=1500) for small models, 2000-3000 for larger — so restore the
   # documented floor. Idempotent (rewrites only when it differs, keeps a .bak)
   # and never fatal: a missing or reshaped plugin just skips.
-  if [ -f /app/template_helpers/patch_honcho_injection.py ]; then
+  if [ "$honcho_provider" = 1 ] && [ -f /app/template_helpers/patch_honcho_injection.py ]; then
     /opt/hermes/wrapper-venv/bin/python -E -s /app/template_helpers/patch_honcho_injection.py \
       --chars 6000 >>/data/.hermes/logs/plugin-seed.log 2>&1 || true
   fi
