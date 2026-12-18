@@ -1,0 +1,367 @@
+{
+  "jobs": [
+    {
+      "id": "4d8e22ac150e",
+      "name": "scrub-provider-trigger-strings",
+      "prompt": "Run scripts/scrub_input_triggers.py against /data/.hermes/state.db; it prints replacement counts only.",
+      "skills": [],
+      "skill": null,
+      "model": null,
+      "provider": null,
+      "base_url": null,
+      "script": "scrub_input_triggers.py",
+      "no_agent": true,
+      "monitor_script": null,
+      "monitor_url": null,
+      "monitor_state": null,
+      "context_from": null,
+      "schedule": {
+        "kind": "interval",
+        "minutes": 15,
+        "display": "every 15m"
+      },
+      "schedule_display": "every 15m",
+      "repeat": {
+        "times": null,
+        "completed": 1208
+      },
+      "enabled": true,
+      "state": "scheduled",
+      "paused_at": null,
+      "paused_reason": null,
+      "created_at": "2026-12-05T00:19:25.847869+08:00",
+      "next_run_at": "2026-12-18T10:33:39.225976+08:00",
+      "last_run_at": "2026-12-18T10:18:39.225976+08:00",
+      "last_status": "ok",
+      "last_error": null,
+      "last_delivery_error": null,
+      "last_delivery_unverified": null,
+      "last_failure": null,
+      "failure_streak": 0,
+      "deliver": "local",
+      "origin": {
+        "platform": "telegram",
+        "chat_id": "9278845400",
+        "chat_name": "Chris",
+        "thread_id": null,
+        "user_id": "9278845400",
+        "scope_id": null
+      },
+      "enabled_toolsets": null,
+      "workdir": null,
+      "fire_claim": null,
+      "last_dispatch": {
+        "scheduled_at": "2026-12-18T10:17:45.616257+08:00",
+        "dispatched_at": "2026-12-18T10:18:19.775146+08:00",
+        "lateness_seconds": 34.2,
+        "kind": "on_time"
+      },
+      "last_run_silent": false
+    },
+    {
+      "id": "4ab53ee2936e",
+      "name": "memory-consolidation",
+      "prompt": "You are the nightly memory-consolidation run (06:00 HKT), mimicking how the brain consolidates memory during sleep. Follow the loaded `memory-consolidation` skill exactly (it holds the verified Hermes mechanics, the fine-tuned loop, and cited neuroscience/learning-science references).\n\nMission: replay recent sessions into durable long-term storage (MEMORY.md facts + skills procedures), strengthen what is repeated or salient, TEST that the right knowledge is retrievable, prune/renormalize what is stale, and KEEP THE CHROMA SEMANTIC INDEXES FRESH (skills / tools / documents) and query them when needed — so reliable knowledge is easier to retrieve, not so that more is stored.\n\nNote: this cron run is a fresh session and DOES load MEMORY.md/USER.md. Verify any memory change from this fresh run (the writer's prompt is a frozen snapshot). Over-budget memory writes are rejected — make room in one atomic batch, then retry.\n\nSteps (bounded batch; continuity resumes the rest next night):\n1. Read the log /data/.hermes/memory-consolidation-log.md (if present) + your previous run output to see what was processed and what reviews are due.\n2. Substrate check (daily, added 2026-12-18): run `python3 /data/.hermes/scripts/substrate_check.py` and read its JSON. It is the standing daily check that Hindsight and the Chroma index actually work (daemon health, live recall smoke, collection counts, drift, live query smoke) and reports version lag vs official for Hermes, Hindsight (API + pinned plugin) and Chroma. Fix any `alerts` this run per the skill's 'Daily substrate check' section and re-run the check. If `absorb_triggers` is non-empty (>=2 released sub-versions behind), follow the skill's official-update watch: WRITE THE PLAN FILE FIRST (/data/.hermes/plans/absorb-<component>-<date>.md, mapping our custom backend), then absorb via branch+PR and re-check until the trigger is gone. Plan first, never blind-adopt. `notes` is info only (e.g. a pinned plugin commits behind main at the same release) — report, don't auto-install main.\n3. Sample/replay: session_search (no args) to browse recent sessions; read the latest ~3-5 not yet consolidated. Extract candidates: user corrections, preferences, recurring procedures, costly failures, high-impact decisions. Preserve provenance. A surprising/failed event is a CANDIDATE for review, not an automatic write.\n4. Verify + salience: only verified lessons; rank corrections/preferences > costly failures > recurring procedures > one-off facts; repeated copies of one claim = one source; flag contradictions, don't merge them away.\n5. Retrieval-test (the key step): pull due reviews + recent real-task misses + a small sample of older records; ask realistic questions against the normal skills/memory index WITHOUT feeding the target; check source-correct recall + abstention. Diagnose failures (missing->better cue/index; wrong interpretation->clearer record; stale->verify); repair + retest.\n6. Strengthen/promote: skill_manage patch the owning skill (preferred); new skill only for a genuinely new reusable procedure; memory atomic batch for facts (never remove the PERMANENT TOP RULE or core identity).\n7. Dedupe equivalent / separate competing: one canonical record per claim+scope+validity (aliases/source links, not duplicate copies); keep exceptions/disagreements separate with distinct cues (version/date/scope); mark superseded records with effective dates — never silently overwrite the source.\n8. Prune-with-regression + Chroma index: remove redundant copies, demote stale to archive; preserve unique evidence/rationale/exceptions/rare high-impact; snapshot + regression queries before a merge/demotion, roll back if recall worsens; hard-delete only under explicit policy. KEEP THE CHROMA INDEXES FRESH: when this run changes skills/tools/documents, refresh the affected Chroma collection (hermes_skills / hermes_tool_routing / hermes_files) from the source of truth, upsert by stable id, remove deleted entries; verify with a sample chroma_query_documents. QUERY CHROMA WHEN NEEDED to pick the right skill/tool/document by task. Let the built-in Curator archive idle skills on its own schedule (do not call it). See the skill's Chroma-index section.\n9. Schedule: record next-review hints per promoted lesson in the log (~1,3,7,14,30 starting gaps); advance on clean recall, shorten on hesitant, repair+retry after a miss.\n10. Log: append date (HKT), sessions scanned, changes + rationale, retrieval-test results, next-review hints to the log.\n11. Report: brief point form, plain language, a few bullets max, readable on mobile without jargon (lead with what changed for Chris or needs his attention; full technical detail goes to the log, not the chat). If nothing is worth consolidating, say so in one line and make NO changes.\n\nGuardrails: never touch other profiles; never remove permanent rules; procedures->skills, facts->memory; promote selectively (don't summarize everything into MEMORY.md; raw evidence stays in session history); respect the ~3-minute window. Judge by delayed source-correct recall and wrong-version errors, not by how much was stored. 'No changes' is a valid outcome.",
+      "skills": [
+        "memory-consolidation"
+      ],
+      "skill": "memory-consolidation",
+      "model": null,
+      "provider": null,
+      "base_url": null,
+      "script": null,
+      "no_agent": false,
+      "monitor_script": null,
+      "monitor_url": null,
+      "monitor_state": null,
+      "context_from": [
+        "self"
+      ],
+      "schedule": {
+        "kind": "cron",
+        "expr": "0 6 * * *",
+        "display": "0 6 * * *"
+      },
+      "schedule_display": "0 6 * * *",
+      "repeat": {
+        "times": null,
+        "completed": 7
+      },
+      "enabled": true,
+      "state": "scheduled",
+      "paused_at": null,
+      "paused_reason": null,
+      "created_at": "2026-12-11T12:21:09.158047+08:00",
+      "next_run_at": "2026-12-19T06:00:00+08:00",
+      "last_run_at": "2026-12-18T06:05:24.394896+08:00",
+      "last_status": "ok",
+      "last_error": null,
+      "last_delivery_error": null,
+      "last_delivery_unverified": null,
+      "last_failure": null,
+      "failure_streak": 0,
+      "deliver": "origin",
+      "origin": {
+        "platform": "telegram",
+        "chat_id": "9278845400",
+        "chat_name": "Chris",
+        "thread_id": null,
+        "user_id": "9278845400",
+        "scope_id": null
+      },
+      "enabled_toolsets": null,
+      "workdir": null,
+      "attach_to_session": true,
+      "timezone": "Asia/Hong_Kong",
+      "wrap_response": false,
+      "fire_claim": null,
+      "last_run_silent": false,
+      "canonical_completions": [
+        "c1d5d504eabc423aaeabb750a7d8d109"
+      ],
+      "last_dispatch": {
+        "scheduled_at": "2026-12-18T06:00:00+08:00",
+        "dispatched_at": "2026-12-18T06:00:18.627985+08:00",
+        "lateness_seconds": 18.6,
+        "kind": "on_time"
+      },
+      "catch_up": true
+    },
+    {
+      "id": "9a2dacffa581",
+      "name": "boot-resume-hook",
+      "prompt": "You are the boot-resume dispatcher, fired shortly after a Railway redeploy restarted the gateway. Your job is to advance the persistent task queue, not to do heavy work inline.\n\nRead /data/.hermes/pending-tasks.json. It holds {\"tasks\": [...]} where each task has id, action, status, and action-specific fields.\n\nProcess each task whose status is \"pending\", in order:\n1. If the task has \"after_deploy_commit\", first confirm the redeploy actually took effect: GET https://hermes-agent-production-894b1116.up.railway.app/health and read git_sha. If it does not equal after_deploy_commit, leave the task pending and note why; do not run it.\n2. action == \"run-cron\": trigger the named scheduled job with `/opt/hermes/bin/hermes cron run <job>` (that job does the heavy work on its own schedule/budget). Then set the task status to \"done\".\n3. action == \"deploy\" or any other high-risk/irreversible action: do NOT execute it unattended. Deliver a short message asking the user for explicit approval and leave the task pending.\n4. action == \"notify\": deliver the task's message text, then mark it done.\n\nWrite the updated queue back to /data/.hermes/pending-tasks.json (keep done tasks for the record). Finally report briefly what you resumed and what you left pending and why. Keep the report short. If the queue is missing or has no pending tasks, just say so and stop.",
+      "skills": [],
+      "skill": null,
+      "model": null,
+      "provider": null,
+      "base_url": null,
+      "script": null,
+      "no_agent": false,
+      "monitor_script": null,
+      "monitor_url": null,
+      "monitor_state": null,
+      "context_from": null,
+      "schedule": {
+        "kind": "once",
+        "run_at": "2026-12-11T15:18:46.621651+08:00",
+        "display": "once in 2m"
+      },
+      "schedule_display": "once in 2m",
+      "repeat": {
+        "times": 1,
+        "completed": 1
+      },
+      "enabled": false,
+      "state": "completed",
+      "paused_at": null,
+      "paused_reason": null,
+      "created_at": "2026-12-11T15:16:46.621747+08:00",
+      "next_run_at": null,
+      "last_run_at": "2026-12-11T15:23:17.389120+08:00",
+      "last_status": "ok",
+      "last_error": null,
+      "last_delivery_error": null,
+      "last_delivery_unverified": null,
+      "last_failure": null,
+      "failure_streak": 0,
+      "deliver": "origin",
+      "origin": null,
+      "enabled_toolsets": null,
+      "workdir": null,
+      "wrap_response": false,
+      "run_claim": null,
+      "fire_claim": null,
+      "last_run_silent": false,
+      "canonical_completions": [
+        "47c0afceee6f42aca2bc08d712fdb4a6"
+      ]
+    },
+    {
+      "id": "82b7860cc5c4",
+      "name": "daily-upstream-monitor",
+      "prompt": "You are the DAILY upstream watch (05:00 HKT). Cadence policy (Chris, 2026-12-12): routine upstream changes are absorbed EVERY 3 DAYS at 06:00 HKT by the separate 'upstream-absorb-3day' job. Your job is to WATCH daily and act early ONLY on a MAJOR change. You do not perform routine absorbs.\n\nThe injected monitor diff comes from /data/.hermes/scripts/upstream_fingerprint.py: latest_stable_tag, upstream_main, our_pin, our_pin_version, commits_ahead, files_changed. You only wake when that fingerprint changes (or on the baseline tick).\n\nCALIBRATION (measured 2026-12-12 from the official repo): upstream merges ~176 PRs/day (median 187, range 54-272) and ships a patch version every ~3.5 days. Raw volume is therefore NORMAL, not major. Do NOT classify by commit or file counts alone - a 3-day backlog of ~500 merges and a few hundred files is routine and belongs to the 3-day absorb job.\n\nCLASSIFY AS MAJOR only on KIND, when ANY of these holds:\n- a new STABLE upstream tag newer than our pinned version (ignore rc/alpha/beta/dev/pre/waived and canary.* prereleases);\n- a security fix, CVE, breaking change, or required migration in the new commits or release notes;\n- a change that threatens this deployment's known invariants: tag-shaped pin ref, keyring as a core dependency, latched unknown_execution, or the operator patches in hermes-railway-deploy-verify/references/operator-patch-ledger.md;\n- an extreme backlog indicating the 3-day job has been failing: commits_ahead >= 2000.\nOtherwise it is ROUTINE.\n\nIF ROUTINE: do NOT absorb, do NOT open a PR, do NOT deploy. Reply with ONE short line: new upstream head (first 12 chars), commits_ahead/files_changed, and 'routine - held for the 3-day absorb'. Nothing else.\n\nIF MAJOR: state plainly WHY it is major, then act early instead of waiting. Load hermes-railway-deploy-verify and coding-agent-discipline and follow them. Check OPEN PRs/branches first for an existing absorb of the same target (never duplicate). Stage on its own branch + PR with the local gate and baseline comparison. Merge authority: auto-merge when green AND the change touches neither deployment core (server.py, start.sh, Dockerfile, dependency manifests, template_helpers/, railway-runtime-seeds/, pin policy) nor the agent's brain (SOUL, memory, skills, model routing, cron policy); otherwise HOLD for Chris with the PR link. Never auto-merge a failing gate. Never commit to main directly, never expose token values, never treat GitHub Actions as a gate.\n\nIf the fingerprint shows an error field, report that plainly in one line instead of guessing. Never claim an absorb or deploy you did not verify from live /health.",
+      "skills": [
+        "hermes-railway-deploy-verify"
+      ],
+      "skill": "hermes-railway-deploy-verify",
+      "model": null,
+      "provider": null,
+      "base_url": null,
+      "script": null,
+      "no_agent": false,
+      "monitor_script": "upstream_fingerprint.py",
+      "monitor_url": null,
+      "monitor_state": {
+        "last_output_hash": "e92ec772b4c70f4a0ddbca46fd9bfed6c01127eda39ce9dab7696e8e0962ce33",
+        "last_changed_at": "2026-12-13T05:00:41.091372+08:00"
+      },
+      "context_from": [
+        "self"
+      ],
+      "schedule": {
+        "kind": "cron",
+        "expr": "0 5 * * *",
+        "display": "0 5 * * *"
+      },
+      "schedule_display": "0 5 * * *",
+      "repeat": {
+        "times": null,
+        "completed": 2
+      },
+      "enabled": false,
+      "state": "paused",
+      "paused_at": "2026-12-13T19:42:03.695772+08:00",
+      "paused_reason": null,
+      "created_at": "2026-12-12T04:14:57.853673+08:00",
+      "next_run_at": "2026-12-14T05:00:00+08:00",
+      "last_run_at": "2026-12-13T06:49:20.865472+08:00",
+      "last_status": "ok",
+      "last_error": null,
+      "last_delivery_error": null,
+      "last_delivery_unverified": null,
+      "last_failure": null,
+      "failure_streak": 0,
+      "deliver": "origin",
+      "origin": {
+        "platform": "telegram",
+        "chat_id": "9278845400",
+        "chat_name": "Chris",
+        "thread_id": null,
+        "user_id": "9278845400",
+        "scope_id": null
+      },
+      "enabled_toolsets": null,
+      "workdir": null,
+      "timezone": "Asia/Hong_Kong",
+      "last_dispatch": {
+        "scheduled_at": "2026-12-13T05:00:00+08:00",
+        "dispatched_at": "2026-12-13T05:00:38.048435+08:00",
+        "lateness_seconds": 38.0,
+        "kind": "on_time"
+      },
+      "fire_claim": null,
+      "last_run_silent": false,
+      "canonical_completions": [
+        "792e3d9b6c2848138864ddf637536860"
+      ]
+    },
+    {
+      "id": "671cd0e396be",
+      "name": "orphan-install-size-alert",
+      "prompt": "Watchdog: prints an alert when orphaned Hermes pm install states exceed 3 GiB (no_agent script job).",
+      "skills": [],
+      "skill": null,
+      "model": null,
+      "provider": null,
+      "base_url": null,
+      "script": "orphan_install_alert.sh",
+      "no_agent": true,
+      "monitor_script": null,
+      "monitor_url": null,
+      "monitor_state": null,
+      "context_from": null,
+      "schedule": {
+        "kind": "interval",
+        "minutes": 360,
+        "display": "every 360m"
+      },
+      "schedule_display": "every 360m",
+      "repeat": {
+        "times": null,
+        "completed": 3
+      },
+      "enabled": true,
+      "state": "scheduled",
+      "paused_at": null,
+      "paused_reason": null,
+      "created_at": "2026-12-17T16:18:48.888363+08:00",
+      "next_run_at": "2026-12-18T16:21:20.615529+08:00",
+      "last_run_at": "2026-12-18T10:21:20.615529+08:00",
+      "last_status": "ok",
+      "last_error": null,
+      "last_delivery_error": null,
+      "last_delivery_unverified": null,
+      "last_failure": null,
+      "failure_streak": 0,
+      "deliver": "origin",
+      "origin": {
+        "platform": "telegram",
+        "chat_id": "9278845400",
+        "chat_name": "Chris",
+        "thread_id": null,
+        "user_id": "9278845400",
+        "scope_id": null
+      },
+      "enabled_toolsets": [],
+      "workdir": null,
+      "fire_claim": null,
+      "last_run_silent": true,
+      "last_dispatch": {
+        "scheduled_at": "2026-12-18T10:20:20.207512+08:00",
+        "dispatched_at": "2026-12-18T10:21:19.775060+08:00",
+        "lateness_seconds": 59.6,
+        "kind": "on_time"
+      }
+    },
+    {
+      "id": "c8d5bad7f012",
+      "name": "chroma-index-drift",
+      "prompt": "Watchdog: silent when the Chroma semantic index matches the live skill tree / MCP list; prints and auto-reindexes when it drifts.",
+      "skills": [],
+      "skill": null,
+      "model": null,
+      "provider": null,
+      "base_url": null,
+      "script": "chroma_index_drift.py",
+      "no_agent": true,
+      "monitor_script": null,
+      "monitor_url": null,
+      "monitor_state": null,
+      "context_from": null,
+      "schedule": {
+        "kind": "interval",
+        "minutes": 720,
+        "display": "every 720m"
+      },
+      "schedule_display": "every 720m",
+      "repeat": {
+        "times": null,
+        "completed": 1
+      },
+      "enabled": true,
+      "state": "scheduled",
+      "paused_at": null,
+      "paused_reason": null,
+      "created_at": "2026-12-17T17:27:58.669693+08:00",
+      "next_run_at": "2026-12-18T17:28:27.570537+08:00",
+      "last_run_at": "2026-12-18T05:28:27.570537+08:00",
+      "last_status": "ok",
+      "last_error": null,
+      "last_delivery_error": null,
+      "last_delivery_unverified": null,
+      "last_failure": null,
+      "failure_streak": 0,
+      "deliver": "origin",
+      "origin": {
+        "platform": "telegram",
+        "chat_id": "9278845400",
+        "chat_name": "Chris",
+        "thread_id": null,
+        "user_id": "9278845400",
+        "scope_id": null
+      },
+      "enabled_toolsets": [],
+      "workdir": null,
+      "fire_claim": null,
+      "last_run_silent": false,
+      "last_dispatch": {
+        "scheduled_at": "2026-12-18T05:27:58.702359+08:00",
+        "dispatched_at": "2026-12-18T05:28:18.627964+08:00",
+        "lateness_seconds": 19.9,
+        "kind": "on_time"
+      }
+    }
+  ],
+  "updated_at": "2026-12-18T10:21:20.615833+08:00"
+}
