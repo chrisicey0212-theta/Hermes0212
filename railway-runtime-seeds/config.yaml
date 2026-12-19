@@ -2422,7 +2422,7 @@ mcp_servers:
   vercel:
     url: https://mcp.vercel.com
     auth: oauth
-    enabled: true
+    enabled: false
 auxiliary:
   review:
     provider: custom:https---token-plan-maas-qwencloudapi-com-compatible-mode-v1
