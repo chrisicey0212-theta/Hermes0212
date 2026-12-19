@@ -80,14 +80,17 @@ class ControlledSourceTests(unittest.TestCase):
         for banned in ("openrouter", "openai-codex", "claude-opus-5.5"):
             self.assertNotIn(banned, active_text)
 
-        self.assertEqual(config["model"]["default"], "deepseek-v4.1-flash-1214")
+        self.assertEqual(config["model"]["default"], "qwen4-max")
         self.assertEqual(
             config["model"]["provider"],
             "custom:https---token-plan-maas-qwencloudapi-com-compatible-mode-v1",
         )
         self.assertEqual(
             [provider["name"] for provider in config["custom_providers"]],
-            ["https---token-plan-maas-qwencloudapi-com-compatible-mode-v1"],
+            [
+                "https---token-plan-maas-qwencloudapi-com-compatible-mode-v1",
+                "https---ai-gateway-vercel-sh-v1",
+            ],
         )
         self.assertEqual(config["fallback_providers"], [{"provider": "deepseek", "model": "deepseek-flash"}])
 
@@ -97,9 +100,9 @@ class ControlledSourceTests(unittest.TestCase):
         routes = {route["name"]: route for route in model_map["options"]}
         self.assertEqual(
             routes["flash"]["provider"],
-            "custom:https---token-plan-maas-qwencloudapi-com-compatible-mode-v1",
+            "custom:https---ai-gateway-vercel-sh-v1",
         )
-        self.assertEqual(routes["flash"]["model"], "deepseek-v4.1-flash-1214")
+        self.assertEqual(routes["flash"]["model"], "deepseek/deepseek-v4.1-flash-1214")
 
         allowed_auxiliary_models = {"deepseek-v4.1-flash-1017", "qwen3.8-flash"}
         self.assertTrue(config["auxiliary"])

@@ -99,7 +99,7 @@ plugins:
 model:
   # Default model to use (can be overridden with --model flag)
   # Both "default" and "model" work as the key name here.
-  default: "deepseek-v4.1-flash-1214"
+  default: "qwen4-max"
 
   # Inference provider selection:
   #   "auto"         - Auto-detect from credentials (default)
@@ -1760,9 +1760,9 @@ delegation:
           provider: custom:https---token-plan-maas-qwencloudapi-com-compatible-mode-v1
           model: qwen4-max
         - name: flash
-          description: 'Same model as main at high reasoning: fan-out worker, split-data reads, parallel lookups, batch file/screenshot passes.'
-          provider: custom:https---token-plan-maas-qwencloudapi-com-compatible-mode-v1
-          model: deepseek-v4.1-flash-1214
+          description: 'Default fan-out worker on DeepSeek V4.1 Flash 1214 via Vercel AI Gateway at high reasoning.'
+          provider: custom:https---ai-gateway-vercel-sh-v1
+          model: deepseek/deepseek-v4.1-flash-1214
           reasoning_effort: high
       default: flash
       editor:
@@ -1773,24 +1773,6 @@ delegation:
         reasoning_effort: high
       deep:
         reasoning_effort: high
-      options[4]:
-        model: qwen3.8-flash
-  model_map:
-    editor:
-      provider: custom:https---token-plan-maas-qwencloudapi-com-compatible-mode-v1
-      model: qwen4-max
-    planner:
-      provider: custom:https---token-plan-maas-qwencloudapi-com-compatible-mode-v1
-      model: qwen4-max
-    deep:
-      provider: custom:https---token-plan-maas-qwencloudapi-com-compatible-mode-v1
-      model: deepseek-v4-pro
-    frontier:
-      provider: custom:https---token-plan-maas-qwencloudapi-com-compatible-mode-v1
-      model: qwen4-max
-    flash:
-      provider: custom:https---token-plan-maas-qwencloudapi-com-compatible-mode-v1
-      model: deepseek-v4.1-flash
   max_iterations: 100
   auto_resume: true
 display:
@@ -2522,12 +2504,22 @@ moa:
     model: qwen4-max
   degraded_reference_policy: loud
   fanout: user_turn
-  enabled: true
+  # Off on the live volume: the stored `default` preset above is preserved so
+  # MoA can be switched back on with one key, but it must not fan out until
+  # the operator activates it.
+  enabled: false
   save_traces: true
+  active_preset: ""
 custom_providers:
   - name: https---token-plan-maas-qwencloudapi-com-compatible-mode-v1
     base_url: https://token-plan.maas.qwencloudapi.com/compatible-mode/v1
     key_env: CUSTOM_PROVIDER_API_KEY
+  # Vercel AI Gateway: the delegation `flash` seat (the default sub-agent route)
+  # runs here, so fan-out work bills against Vercel credit. The key stays in
+  # .env as VERCEL_TOKEN; the seed only names it.
+  - name: https---ai-gateway-vercel-sh-v1
+    base_url: https://ai-gateway.vercel.sh/v1
+    key_env: VERCEL_TOKEN
 fallback_providers:
   - provider: deepseek
     model: deepseek-flash
