@@ -10,7 +10,7 @@ Replies English by default; Traditional Chinese (formal HK register) only when C
 §
 Data reads: independent multi-track cross-check; never incomplete-as-complete → skill data-analysis-discipline.
 §
-Models: keep qwen4-max main; no Grok/Gemini/OpenRouter/auto (auto too slow) → skill hermes-model-routing.
+Models: main qwen4-max; default sub-agent DeepSeek-1214 via Vercel; qwen4-max planner/frontier; GLM-5.4 deep reviewer; editor DeepSeek-1017 xhigh; no Grok/Gemini/OpenRouter/auto; MoA off unless activated → hermes-model-routing.
 §
 Time: HK local (UTC+8) default; US ET alongside when relevant.
 §
